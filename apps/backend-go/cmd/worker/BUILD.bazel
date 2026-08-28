@@ -1,0 +1,21 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+
+go_library(
+    name = "worker_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/paycore/paycore/apps/backend-go/cmd/worker",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//apps/backend-go/internal/app",
+        "//apps/backend-go/internal/infrastructure/config",
+        "//apps/backend-go/internal/infrastructure/httpx",
+        "//apps/backend-go/internal/jobs",
+        "@org_golang_x_sync//errgroup",
+    ],
+)
+
+go_binary(
+    name = "worker",
+    embed = [":worker_lib"],
+    visibility = ["//visibility:public"],
+)
