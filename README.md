@@ -187,6 +187,147 @@ If you want sign-up and login inside this repository, that is a new bounded
 context (`internal/identity`) rather than a change to this one — worth doing
 deliberately, not by accident.
 
+## Integrating another application
+
+### Where the boundary goes
+
+paycore is a back-office service. **Your application's backend calls it; your
+users' devices never do.** An API key is a full-access credential, so shipping
+one in a browser bundle or a mobile binary hands every reader of that bundle
+the ability to create and cancel subscriptions.
+
+```
+   your app (browser / mobile)
+            |  your own session
+            v
+   your app's backend  ── X-Api-Key ──►  paycore  ──►  Lipila
+            ^                               |
+            |                               | domain events
+            +──────── RabbitMQ ◄────────────+
+```
+
+Your backend holds the key, decides who is allowed to do what in your product's
+terms, and calls paycore on their behalf.
+
+### 1. Map your users onto customers
+
+Your app already knows who its users are. paycore needs a billing account per
+user, linked by `external_user_id` — whatever id your system already uses:
+
+```http
+POST /api/v1/customers
+{"external_user_id": "user_42", "email": "ada@example.com", "phone": "+2609..."}
+```
+
+Creation is idempotent on `external_user_id`, so calling it again returns the
+existing customer rather than a duplicate. That makes it safe to call
+lazily — on first checkout, say — instead of backfilling every user.
+
+### 2. Sell a package
+
+Plans are your packages, created once by you (an admin screen, a migration, a
+seed script), not per user. At checkout your backend creates the subscription:
+
+```http
+POST /api/v1/subscriptions
+Idempotency-Key: checkout-<your own id>
+{"customer_id": "cus_...", "plan_id": "plan_..."}
+```
+
+It returns `INCOMPLETE` with a `payment_id`. **That is not a failure.** Nobody
+is entitled to anything until the provider confirms the money moved, so your UI
+should say "confirming payment", not "welcome".
+
+Use your own stable identifier — a cart id, an order id — as the idempotency
+key, and reuse it if you retry. That is what stops a dropped connection from
+charging twice.
+
+### 3. Learn the outcome
+
+Two ways, and most apps want both.
+
+**Poll,** for the screen the customer is looking at:
+
+```http
+GET /api/v1/payments/{payment_id}
+```
+
+until `status` is terminal. Good for the few seconds a customer waits after
+approving on their handset.
+
+**Consume events,** for everything else. paycore publishes to the
+`paycore.events` topic exchange on RabbitMQ, with the event type as the routing
+key. Bind a durable queue to the types you care about:
+
+```bash
+# every subscription event
+routing key: subscription.*
+# or everything
+routing key: #
+```
+
+Each message is a versioned envelope:
+
+```json
+{
+  "event_id": "evt_01M14FXESCRJTD4ESFKF9W60Y8",
+  "event_type": "subscription.activated",
+  "version": 1,
+  "occurred_at": "2026-08-28T15:30:48.748034Z",
+  "correlation_id": "cor_01M14FXES2M16X2ZKHCXFVK5VH",
+  "aggregate_type": "subscription",
+  "aggregate_id": "sub_01M14FXCT5P73985YBSW53011S",
+  "data": {
+    "subscription_id": "sub_01M14FXCT5P73985YBSW53011S",
+    "customer_id": "cus_01M14FXCSVTFF85MT0XDWB8BSK",
+    "plan_id": "plan_01M14FXCT0ZFRKZBCWZQEMH8H4",
+    "status": "ACTIVE",
+    "current_period_start": "2026-08-28T15:30:48Z",
+    "current_period_end": "2026-09-28T15:30:48Z",
+    "payment_id": "pay_01M14FXCTBKY0GMQRBM6QNM3EY"
+  }
+}
+```
+
+Three rules for consumers, none optional:
+
+1. **Deduplicate on `event_id`.** Delivery is at least once — a crash between
+   publishing and recording the publish replays the event.
+2. **Tolerate unknown fields.** New fields are added without bumping `version`;
+   only a removal or a change of meaning does that.
+3. **Do not assume order.** `payment.succeeded` and `subscription.activated`
+   are separate events. If you need the current truth, read the API.
+
+The catalog is in `//shared/proto/paycore/events/v1` so a service in another
+language can generate types from it.
+
+### 4. Check entitlement
+
+The question your app actually asks is "may this user use the thing":
+
+```http
+GET /api/v1/customers/{customer_id}/subscriptions
+```
+
+Each subscription carries an `entitled` boolean. It is true for `ACTIVE` and
+`TRIALING`, and also for `PAST_DUE` — a customer inside their grace period
+keeps working while a retry is pending, which is usually what you want and
+occasionally is not. Read `status` if you need to tell those apart.
+
+Cache it, keyed on the customer, and invalidate on the subscription events
+above. Do not put an HTTP call to paycore in a hot request path.
+
+### What is not there yet
+
+Worth knowing before you design around it:
+
+- **No outbound webhooks.** paycore publishes to RabbitMQ, not to a URL you
+  register. If your app cannot consume from the broker, it has to poll.
+- **API keys are all or nothing.** A key gets full scope. The scope machinery
+  exists (`payments:write`, `subscriptions:read`, and so on) and JWTs carry
+  scopes properly, but API keys do not yet restrict to a subset.
+- **No CORS.** Deliberately: the API is not meant to be called from a browser.
+
 ## Building
 
 Bazel is the build orchestrator for the whole repository:
