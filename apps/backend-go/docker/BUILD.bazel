@@ -1,0 +1,42 @@
+# Container images for the three deployable processes.
+#
+#   bazel run //apps/backend-go/docker:api_load      load into local Docker
+#   bazel run //apps/backend-go/docker:api_push      publish
+#
+# The Dockerfiles in this directory build the same binaries without Bazel.
+# gazelle:ignore
+
+load(":defs.bzl", "go_service_image")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "api.Dockerfile",
+    "worker.Dockerfile",
+    "migrate.Dockerfile",
+])
+
+# Registry repositories. Point these at your own registry.
+REGISTRY = "ghcr.io/paycore"
+
+go_service_image(
+    name = "api",
+    binary = "//apps/backend-go/cmd/api",
+    exposed_ports = ["8080/tcp"],
+    repository = REGISTRY + "/paycore-api",
+)
+
+go_service_image(
+    name = "worker",
+    binary = "//apps/backend-go/cmd/worker",
+    # Liveness and readiness probes for the orchestrator.
+    exposed_ports = ["9090/tcp"],
+    repository = REGISTRY + "/paycore-worker",
+)
+
+go_service_image(
+    name = "migrate",
+    binary = "//apps/backend-go/cmd/migrate",
+    entrypoint_args = ["up"],
+    repository = REGISTRY + "/paycore-migrate",
+)
