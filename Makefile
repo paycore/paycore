@@ -37,7 +37,11 @@ setup: ## Create .env and start the local datastores
 	@echo "waiting for postgres..."
 	@until docker compose exec -T postgres pg_isready -U paycore -d paycore >/dev/null 2>&1; do sleep 1; done
 	$(MAKE) migrate
-	@echo "ready. run 'make run-api' and 'make run-worker'"
+	@echo ""
+	@echo "ready. in three terminals:"
+	@echo "  make run-stub     the local payment provider"
+	@echo "  make run-api      http://localhost:8080"
+	@echo "  make run-worker   renewals, retries, reconciliation"
 
 .PHONY: up
 up: ## Start the local datastores
@@ -95,6 +99,10 @@ run-api: ## Run the API on the host
 .PHONY: run-worker
 run-worker: ## Run the background worker on the host
 	$(DOTENV) cd $(BACKEND) && $(GO) run ./cmd/worker
+
+.PHONY: run-stub
+run-stub: ## Run the local Lipila stub so payments complete without credentials
+	$(DOTENV) cd $(BACKEND) && $(GO) run ./cmd/lipila-stub
 
 .PHONY: migrate
 migrate: ## Apply pending database migrations
