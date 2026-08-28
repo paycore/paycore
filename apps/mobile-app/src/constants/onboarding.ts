@@ -18,7 +18,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
     key: 'collect',
     eyebrow: 'Payments',
     title: 'Collect on\nthe handset',
-    body: 'Mobile money, initiated from here and confirmed by the provider. A payment is never marked paid because a screen said so.',
+    body: 'Mobile money and Card collection initiated from here and confirmed by the provider. A payment is never marked paid because a screen said so.',
   },
   {
     key: 'ledger',

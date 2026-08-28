@@ -8,7 +8,7 @@ export default function TabLayout() {
 
   // The check is synchronous, so this decides on the first render: nobody sees
   // a flash of the tab bar before onboarding appears.
-  if (!completed) {
+  if (completed) {
     return <Redirect href="/onboarding" />;
   }
 
