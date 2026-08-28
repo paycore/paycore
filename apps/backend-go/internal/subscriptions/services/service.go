@@ -125,7 +125,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*CreateResult, er
 
 	now := s.clock.Now()
 	params := domain.NewParams{CustomerID: in.CustomerID, PlanID: in.PlanID, Metadata: in.Metadata}
-	if plan.TrialDays > 0 {
+	if plan.Recurring && plan.TrialDays > 0 {
 		trialEnd := now.AddDate(0, 0, plan.TrialDays)
 		params.TrialEnd = &trialEnd
 	}
@@ -172,14 +172,23 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (*CreateResult, er
 		idempotencyKey = "sub-initial:" + subscription.ID
 	}
 
+	// A package bought once is charged as a one-off; only a recurring plan has
+	// a first instalment.
+	paymentType := "INITIAL_SUBSCRIPTION"
+	description := "Subscription " + subscription.ID
+	if !plan.Recurring {
+		paymentType = "ONE_TIME"
+		description = "Purchase " + subscription.ID
+	}
+
 	payment, err := s.payments.CreatePayment(ctx, ports.PaymentRequest{
 		CustomerID:     subscription.CustomerID,
 		SubscriptionID: subscription.ID,
 		AmountMinor:    plan.AmountMinor,
 		Currency:       plan.Currency,
-		PaymentType:    "INITIAL_SUBSCRIPTION",
+		PaymentType:    paymentType,
 		IdempotencyKey: idempotencyKey,
-		Description:    "Subscription " + subscription.ID,
+		Description:    description,
 	})
 	if err != nil {
 		// The subscription stays INCOMPLETE and is retryable; surfacing the
@@ -258,24 +267,40 @@ func (s *Service) HandlePaymentSucceeded(ctx context.Context, subscriptionID, pa
 		}
 
 		now := s.clock.Now()
-		periodStart := now
-		if sub.CurrentPeriodEnd != nil && paymentType == "RENEWAL" {
-			periodStart = *sub.CurrentPeriodEnd
-		}
 
-		periodEnd, err := s.plans.PeriodEnd(ctx, sub.PlanID, periodStart)
+		plan, err := s.plans.GetPlan(ctx, sub.PlanID)
 		if err != nil {
 			return err
 		}
 
 		var transition domain.Transition
 		var eventType events.Type
-		if paymentType == "RENEWAL" && sub.Status != domain.StatusIncomplete {
-			transition, err = sub.Renew(periodEnd, now)
-			eventType = events.SubscriptionRenewed
-		} else {
-			transition, err = sub.Activate(periodStart, periodEnd, now)
+
+		switch {
+		case !plan.Recurring:
+			// A package: entitlement is granted outright and nothing is ever
+			// due again.
+			transition, err = sub.ActivateOneTime(now)
 			eventType = events.SubscriptionActivated
+
+		default:
+			periodStart := now
+			if sub.CurrentPeriodEnd != nil && paymentType == "RENEWAL" {
+				periodStart = *sub.CurrentPeriodEnd
+			}
+
+			periodEnd, periodErr := s.plans.PeriodEnd(ctx, sub.PlanID, periodStart)
+			if periodErr != nil {
+				return periodErr
+			}
+
+			if paymentType == "RENEWAL" && sub.Status != domain.StatusIncomplete {
+				transition, err = sub.Renew(periodEnd, now)
+				eventType = events.SubscriptionRenewed
+			} else {
+				transition, err = sub.Activate(periodStart, periodEnd, now)
+				eventType = events.SubscriptionActivated
+			}
 		}
 		if err != nil {
 			return err

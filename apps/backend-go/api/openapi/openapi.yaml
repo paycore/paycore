@@ -613,10 +613,16 @@ components:
           format: int64
           description: Price in minor units. 25000 with currency ZMW is K250.00.
         currency: { type: string }
-        billing_interval: { type: string, enum: [DAY, WEEK, MONTH, YEAR] }
+        billing_interval:
+          type: string
+          enum: [ONE_TIME, DAY, WEEK, MONTH, YEAR]
+          description: |
+            ONE_TIME is a package bought once that never renews: subscribing to
+            it grants the entitlement outright, with no period end and no next
+            billing date.
         billing_interval_count:
           type: integer
-          description: 3 with MONTH is quarterly billing.
+          description: 3 with MONTH is quarterly billing. Ignored for ONE_TIME.
         trial_days: { type: integer }
         active: { type: boolean }
         metadata: { type: object, additionalProperties: { type: string } }
@@ -631,8 +637,9 @@ components:
         description: { type: string }
         amount: { type: integer, format: int64, minimum: 0 }
         currency: { type: string }
-        billing_interval: { type: string, enum: [DAY, WEEK, MONTH, YEAR] }
+        billing_interval: { type: string, enum: [ONE_TIME, DAY, WEEK, MONTH, YEAR] }
         billing_interval_count: { type: integer, minimum: 1, default: 1 }
+        # A one-time plan cannot have a trial; there is no renewal to convert into.
         trial_days: { type: integer, minimum: 0, default: 0 }
         active: { type: boolean, default: false }
         metadata: { type: object, additionalProperties: { type: string } }

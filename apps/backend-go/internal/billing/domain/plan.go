@@ -49,13 +49,22 @@ func NewPlan(p NewPlanParams, now time.Time) (*Plan, error) {
 		return nil, apperr.Invalid("plan_price_invalid", "Plan price must be a non-negative amount with a valid currency.")
 	}
 	if !p.Interval.Valid() {
-		return nil, apperr.Invalid("plan_interval_invalid", "Billing interval must be one of DAY, WEEK, MONTH, YEAR.")
+		return nil, apperr.Invalid("plan_interval_invalid",
+			"Billing interval must be one of ONE_TIME, DAY, WEEK, MONTH, YEAR.")
 	}
 	if p.IntervalCount <= 0 {
 		p.IntervalCount = 1
 	}
 	if p.TrialDays < 0 {
 		return nil, apperr.Invalid("plan_trial_days_invalid", "Trial days must not be negative.")
+	}
+	// A trial on a package bought once has nothing to convert into.
+	if !p.Interval.IsRecurring() && p.TrialDays > 0 {
+		return nil, apperr.Invalid("plan_trial_not_supported",
+			"A one-time plan cannot have a trial.")
+	}
+	if !p.Interval.IsRecurring() {
+		p.IntervalCount = 1
 	}
 
 	return &Plan{
@@ -116,6 +125,10 @@ func (p *Plan) Apply(u UpdateParams, now time.Time) error {
 	return nil
 }
 
+// IsRecurring reports whether the plan renews. A one-time plan is a package
+// bought once: it grants its entitlement and never comes due again.
+func (p *Plan) IsRecurring() bool { return p.Interval.IsRecurring() }
+
 // HasTrial reports whether the plan starts with a trial.
 func (p *Plan) HasTrial() bool { return p.TrialDays > 0 }
 
@@ -125,6 +138,8 @@ func (p *Plan) TrialEnd(from time.Time) time.Time {
 }
 
 // PeriodEnd returns the end of a billing period that starts at from.
+//
+// Only meaningful for a recurring plan; check IsRecurring first.
 func (p *Plan) PeriodEnd(from time.Time) time.Time {
 	return p.Interval.Advance(from, p.IntervalCount)
 }

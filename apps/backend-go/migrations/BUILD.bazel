@@ -6,6 +6,8 @@ go_library(
     embedsrcs = [
         "0001_init.down.sql",
         "0001_init.up.sql",
+        "0002_one_time_plans.down.sql",
+        "0002_one_time_plans.up.sql",
     ],
     importpath = "github.com/paycore/paycore/apps/backend-go/migrations",
     visibility = ["//visibility:public"],

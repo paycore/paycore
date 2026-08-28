@@ -40,6 +40,7 @@ func (r *planReader) GetPlan(ctx context.Context, planID string) (subscriptionpo
 		IntervalCount: plan.IntervalCount,
 		TrialDays:     plan.TrialDays,
 		Active:        plan.Active,
+		Recurring:     plan.IsRecurring(),
 	}, nil
 }
 

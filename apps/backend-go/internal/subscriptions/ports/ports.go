@@ -39,6 +39,9 @@ type PlanSnapshot struct {
 	IntervalCount int
 	TrialDays     int
 	Active        bool
+	// Recurring is false for a one-time package, which is charged once and
+	// never renews.
+	Recurring bool
 }
 
 // PeriodEnd returns the end of a period starting at from.

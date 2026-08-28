@@ -8,6 +8,10 @@ import "time"
 type Interval string
 
 const (
+	// IntervalOneTime is a plan that is bought once and never renews: a
+	// package rather than a subscription. It has no period arithmetic.
+	IntervalOneTime Interval = "ONE_TIME"
+
 	IntervalDay   Interval = "DAY"
 	IntervalWeek  Interval = "WEEK"
 	IntervalMonth Interval = "MONTH"
@@ -17,12 +21,16 @@ const (
 // Valid reports whether i is a known interval.
 func (i Interval) Valid() bool {
 	switch i {
-	case IntervalDay, IntervalWeek, IntervalMonth, IntervalYear:
+	case IntervalOneTime, IntervalDay, IntervalWeek, IntervalMonth, IntervalYear:
 		return true
 	default:
 		return false
 	}
 }
+
+// IsRecurring reports whether the interval repeats. A one-time plan is bought
+// once; nothing about it is ever due again.
+func (i Interval) IsRecurring() bool { return i != IntervalOneTime }
 
 // Advance returns from moved forward by count intervals.
 //
@@ -38,6 +46,11 @@ func (i Interval) Advance(from time.Time, count int) time.Time {
 	from = from.UTC()
 
 	switch i {
+	case IntervalOneTime:
+		// A one-time plan has no next period. Callers must check IsRecurring
+		// before asking; returning the input makes the mistake visible rather
+		// than silently inventing a renewal date.
+		return from
 	case IntervalDay:
 		return from.AddDate(0, 0, count)
 	case IntervalWeek:

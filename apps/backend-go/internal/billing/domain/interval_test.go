@@ -98,3 +98,23 @@ func TestAdvanceTreatsZeroCountAsOne(t *testing.T) {
 		t.Fatalf("Advance(count=0) = %s, want %s", got, want)
 	}
 }
+
+func TestOneTimeIsNotRecurring(t *testing.T) {
+	if domain.IntervalOneTime.IsRecurring() {
+		t.Fatal("a ONE_TIME plan must not be recurring")
+	}
+	for _, interval := range []domain.Interval{
+		domain.IntervalDay, domain.IntervalWeek, domain.IntervalMonth, domain.IntervalYear,
+	} {
+		if !interval.IsRecurring() {
+			t.Fatalf("%s must be recurring", interval)
+		}
+	}
+}
+
+func TestOneTimeAdvanceDoesNotInventAPeriod(t *testing.T) {
+	from := date(2026, time.August, 28)
+	if got := domain.IntervalOneTime.Advance(from, 1); !got.Equal(from) {
+		t.Fatalf("Advance on a one-time interval = %s, want the input back", got)
+	}
+}
