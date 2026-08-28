@@ -60,6 +60,12 @@ the go-tool shortcuts, Go 1.27 and bun.
 
 ```bash
 make setup       # writes .env, starts postgres/redis/rabbitmq, runs migrations
+```
+
+Then three processes, one per terminal:
+
+```bash
+make run-stub    # stands in for Lipila until you have credentials
 make run-api     # http://localhost:8080
 make run-worker  # renewals, retries, reconciliation, outbox drain
 ```
@@ -72,6 +78,114 @@ curl localhost:8080/readyz    # also checks postgres, redis and rabbitmq
 ```
 
 `make help` lists every target.
+
+## Trying it end to end
+
+Every request needs a credential. `.env` ships a development API key, so send
+it as `X-Api-Key: paycore-dev-key`. It is a SHA-256 digest in config, never the
+raw key — mint another with `printf 'your-key' | shasum -a 256`.
+
+**Create an account.** A customer is the account: it owns subscriptions and
+payments. `external_user_id` points at whatever identity system you use — this
+service verifies tokens but does not issue them, so it is not where people log
+in (see *Accounts and login* below).
+
+```bash
+curl -s localhost:8080/api/v1/customers \
+  -H 'X-Api-Key: paycore-dev-key' -H 'Content-Type: application/json' \
+  -d '{"external_user_id":"user_42","email":"ada@example.com",
+       "phone":"+260970000042","country":"ZM","currency":"ZMW"}'
+```
+
+**Create packages.** A plan is a package. It is recurring when it has an
+interval, and a one-off when its interval is `ONE_TIME`.
+
+```bash
+# Recurring: K250.00 a month. Amounts are integer minor units.
+curl -s localhost:8080/api/v1/plans \
+  -H 'X-Api-Key: paycore-dev-key' -H 'Content-Type: application/json' \
+  -d '{"name":"Standard monthly","amount":25000,"currency":"ZMW",
+       "billing_interval":"MONTH","billing_interval_count":1,"active":true}'
+
+# One-off: K50.00, bought once, never renews.
+curl -s localhost:8080/api/v1/plans \
+  -H 'X-Api-Key: paycore-dev-key' -H 'Content-Type: application/json' \
+  -d '{"name":"Day pass","amount":5000,"currency":"ZMW",
+       "billing_interval":"ONE_TIME","active":true}'
+```
+
+A plan is created inactive unless you pass `active: true`, so a
+half-configured package cannot be subscribed to by accident. Price and
+interval are immutable afterwards: changing what an existing subscriber is
+charged would rewrite the terms they agreed to, so publish a new plan instead.
+
+**Subscribe, or buy.** The same call covers both — the plan decides which it
+is:
+
+```bash
+curl -s localhost:8080/api/v1/subscriptions \
+  -H 'X-Api-Key: paycore-dev-key' -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: sub-001' \
+  -d '{"customer_id":"cus_...","plan_id":"plan_..."}'
+```
+
+It comes back `INCOMPLETE` with a `payment_id`. That is the point: nobody is
+entitled to anything until the provider confirms payment. A couple of seconds
+later the stub calls the webhook back and the subscription becomes `ACTIVE`:
+
+```bash
+curl -s localhost:8080/api/v1/customers/cus_.../subscriptions \
+  -H 'X-Api-Key: paycore-dev-key'
+```
+
+A recurring subscription lands with a `current_period_end` and a
+`next_billing_at`. A one-off purchase lands with neither — it is entitled
+outright and no renewal will ever pick it up.
+
+Always send `Idempotency-Key` on a create, and reuse the same key when
+retrying: that is what stops a dropped connection from charging twice.
+
+### Making payments fail on purpose
+
+The stub picks its outcome from the amount, so you can exercise the unhappy
+paths without touching configuration:
+
+| Amount ends in | What happens                                            |
+| -------------- | ------------------------------------------------------- |
+| `99`           | fails transiently; the payment is scheduled for a retry  |
+| `98`           | fails permanently; no retry is scheduled                 |
+| `97`           | never confirmed, so reconciliation has something to find |
+| anything else  | succeeds after `STUB_CONFIRM_DELAY`                      |
+
+A failed *first* payment leaves the subscription `INCOMPLETE`, not `PAST_DUE`:
+it was never active, so there is no entitlement to keep alive.
+
+### Switching to real Lipila
+
+Point `LIPILA_BASE_URL`, `LIPILA_API_KEY`, `LIPILA_SECRET` and
+`LIPILA_WEBHOOK_SECRET` at the real thing and stop running the stub. Nothing
+else changes — the stub speaks the same API and signs webhooks the same way,
+so the adapter, the signature check and the webhook path are already the ones
+you will use in production. `LIPILA_CALLBACK_URL` has to be reachable from
+Lipila, so in development that means a tunnel.
+
+## Accounts and login
+
+This service is deliberately **not** the identity service (DOCUMENTATION
+section 5.1). It has no passwords, no sign-up and no session:
+
+- **Platform clients** — your own web and mobile apps talking to this backend
+  — authenticate with an API key or a JWT.
+- **People** authenticate against your identity provider, which mints a JWT.
+  Set `JWT_ISSUER`, `JWT_AUDIENCE` and `JWT_PUBLIC_KEY` and this service
+  verifies those tokens; the `sub` claim becomes the principal, and `scope`
+  becomes the permissions.
+- **A customer record is the billing account.** Create one per identity
+  subject with `external_user_id` set to that subject.
+
+If you want sign-up and login inside this repository, that is a new bounded
+context (`internal/identity`) rather than a change to this one — worth doing
+deliberately, not by accident.
 
 ## Building
 
