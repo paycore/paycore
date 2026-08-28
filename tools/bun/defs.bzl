@@ -49,7 +49,14 @@ chmod +x $@""".format(pkg = pkg, script = script),
     )
 
 def bun_install(name = "install", package_dir = None, **kwargs):
-    """Creates a `bazel run` target that runs `bun install` in a package."""
+    """Creates a `bazel run` target that runs `bun install` in a package.
+
+    Args:
+        name: target name.
+        package_dir: workspace-relative directory of the package.json;
+            defaults to the directory of the calling BUILD file.
+        **kwargs: forwarded to sh_binary.
+    """
     pkg = package_dir if package_dir != None else native.package_name()
     runner = "_%s_runner.sh" % name
     native.genrule(

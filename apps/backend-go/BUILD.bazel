@@ -1,0 +1,5 @@
+# The Go backend module. BUILD files under this tree are generated:
+#   bazel run //:gazelle
+#
+# gazelle:prefix github.com/paycore/paycore/apps/backend-go
+# gazelle:go_naming_convention import

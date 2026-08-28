@@ -1,0 +1,5 @@
+# Deployable applications.
+#
+#   backend-go/   the Go payment and subscription service
+#   web-client/   Next.js web app (generated separately, built with bun)
+#   mobile-app/   React Native app (generated separately, built with bun)
