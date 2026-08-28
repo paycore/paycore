@@ -1,0 +1,15 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "http",
+    srcs = ["handler.go"],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/customers/adapters/http",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = [
+        "//apps/backend-go/internal/customers/domain",
+        "//apps/backend-go/internal/customers/services",
+        "//apps/backend-go/internal/idempotency",
+        "//apps/backend-go/internal/infrastructure/httpx",
+        "@com_github_go_chi_chi_v5//:chi",
+    ],
+)

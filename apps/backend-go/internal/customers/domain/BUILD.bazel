@@ -1,0 +1,12 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "domain",
+    srcs = ["customer.go"],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/customers/domain",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = [
+        "//apps/backend-go/internal/shared/apperr",
+        "//apps/backend-go/internal/shared/ids",
+    ],
+)
