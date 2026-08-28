@@ -1,0 +1,153 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Bazelisk reads //.bazelversion, so CI and laptops run the same Bazel.
+  USE_BAZEL_VERSION: ""
+
+jobs:
+  build:
+    name: Build and test (Bazel)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Bazel
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/bazel
+          key: bazel-${{ runner.os }}-${{ hashFiles('MODULE.bazel', '.bazelversion', 'apps/backend-go/go.sum') }}
+          restore-keys: bazel-${{ runner.os }}-
+
+      - name: Build
+        run: bazel --bazelrc=.bazelrc build --config=ci //...
+
+      - name: Test
+        run: bazel --bazelrc=.bazelrc test --config=ci //...
+
+      - name: Upload test logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bazel-testlogs
+          path: bazel-testlogs/**/test.log
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/backend-go/go.mod
+          cache-dependency-path: apps/backend-go/go.sum
+
+      - name: gofmt
+        working-directory: apps/backend-go
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "These files are not gofmt'd:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: go vet
+        working-directory: apps/backend-go
+        run: go vet ./...
+
+      - name: Buildifier
+        run: bazel --bazelrc=.bazelrc run --config=ci //:buildifier.check
+
+      - name: BUILD files are up to date
+        run: |
+          bazel --bazelrc=.bazelrc run --config=ci //:gazelle
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "gazelle changed the BUILD files; run 'make gazelle' and commit the result:"
+            git --no-pager diff
+            exit 1
+          fi
+
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: paycore
+          POSTGRES_PASSWORD: paycore
+          POSTGRES_DB: paycore_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U paycore -d paycore_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      rabbitmq:
+        image: rabbitmq:4-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: paycore
+          RABBITMQ_DEFAULT_PASS: paycore
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 10s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/backend-go/go.mod
+          cache-dependency-path: apps/backend-go/go.sum
+
+      - name: Run the integration tests
+        working-directory: apps/backend-go
+        env:
+          TEST_DATABASE_URL: postgres://paycore:paycore@localhost:5432/paycore_test?sslmode=disable
+          REDIS_URL: redis://localhost:6379/0
+          RABBITMQ_URL: amqp://paycore:paycore@localhost:5672/
+        run: go test -tags integration -count=1 -v ./tests/...
+
+  images:
+    name: Build container images
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Bazel
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/bazel
+          key: bazel-images-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'apps/backend-go/go.sum') }}
+          restore-keys: bazel-images-${{ runner.os }}-
+
+      # Reproducible, daemonless image builds. Pushing is a separate,
+      # credentialed job: `bazel run //apps/backend-go/docker:api_push`.
+      - name: Build images
+        run: |
+          bazel --bazelrc=.bazelrc build --config=ci \
+            //apps/backend-go/docker:api_image \
+            //apps/backend-go/docker:worker_image \
+            //apps/backend-go/docker:migrate_image
