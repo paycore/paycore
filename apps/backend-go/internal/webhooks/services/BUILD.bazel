@@ -1,0 +1,14 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "services",
+    srcs = ["processor.go"],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/webhooks/services",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = [
+        "//apps/backend-go/internal/providers",
+        "//apps/backend-go/internal/shared/apperr",
+        "//apps/backend-go/internal/shared/clock",
+        "//apps/backend-go/internal/webhooks/ports",
+    ],
+)
