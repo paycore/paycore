@@ -1,0 +1,14 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "postgres",
+    srcs = ["repository.go"],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/subscriptions/adapters/postgres",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = [
+        "//apps/backend-go/internal/infrastructure/postgres",
+        "//apps/backend-go/internal/shared/apperr",
+        "//apps/backend-go/internal/subscriptions/domain",
+        "//apps/backend-go/internal/subscriptions/ports",
+    ],
+)

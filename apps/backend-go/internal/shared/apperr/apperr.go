@@ -56,27 +56,27 @@ func (e *Error) Retryable() bool {
 	}
 }
 
-func new(kind Kind, code, msg string, cause error) *Error {
+func newErr(kind Kind, code, msg string, cause error) *Error {
 	return &Error{Kind: kind, Code: code, Message: msg, err: cause}
 }
 
-func Invalid(code, msg string) *Error      { return new(KindInvalidRequest, code, msg, nil) }
-func NotFound(code, msg string) *Error     { return new(KindNotFound, code, msg, nil) }
-func Conflict(code, msg string) *Error     { return new(KindConflict, code, msg, nil) }
-func Unauthorized(code, msg string) *Error { return new(KindUnauthorized, code, msg, nil) }
-func Forbidden(code, msg string) *Error    { return new(KindForbidden, code, msg, nil) }
-func RateLimited(code, msg string) *Error  { return new(KindRateLimited, code, msg, nil) }
+func Invalid(code, msg string) *Error      { return newErr(KindInvalidRequest, code, msg, nil) }
+func NotFound(code, msg string) *Error     { return newErr(KindNotFound, code, msg, nil) }
+func Conflict(code, msg string) *Error     { return newErr(KindConflict, code, msg, nil) }
+func Unauthorized(code, msg string) *Error { return newErr(KindUnauthorized, code, msg, nil) }
+func Forbidden(code, msg string) *Error    { return newErr(KindForbidden, code, msg, nil) }
+func RateLimited(code, msg string) *Error  { return newErr(KindRateLimited, code, msg, nil) }
 
 func Provider(code, msg string, cause error) *Error {
-	return new(KindProvider, code, msg, cause)
+	return newErr(KindProvider, code, msg, cause)
 }
 
 func Unavailable(code, msg string, cause error) *Error {
-	return new(KindUnavailable, code, msg, cause)
+	return newErr(KindUnavailable, code, msg, cause)
 }
 
 func Internal(code, msg string, cause error) *Error {
-	return new(KindInternal, code, msg, cause)
+	return newErr(KindInternal, code, msg, cause)
 }
 
 // WithDetails attaches non-sensitive context. Never put credentials, tokens or

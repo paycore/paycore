@@ -1,0 +1,9 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "ids",
+    srcs = ["ids.go"],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/shared/ids",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = ["@com_github_oklog_ulid_v2//:ulid"],
+)

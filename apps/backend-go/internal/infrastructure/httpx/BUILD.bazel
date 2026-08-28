@@ -1,0 +1,27 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "httpx",
+    srcs = [
+        "auth.go",
+        "middleware.go",
+        "respond.go",
+        "server.go",
+    ],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/infrastructure/httpx",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = [
+        "//apps/backend-go/internal/infrastructure/logging",
+        "//apps/backend-go/internal/shared/apperr",
+        "//apps/backend-go/internal/shared/ids",
+        "@com_github_golang_jwt_jwt_v5//:jwt",
+        "@io_opentelemetry_go_otel_trace//:trace",
+    ],
+)
+
+go_test(
+    name = "httpx_test",
+    size = "small",
+    srcs = ["middleware_test.go"],
+    deps = [":httpx"],
+)

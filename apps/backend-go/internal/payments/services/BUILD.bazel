@@ -1,0 +1,22 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "services",
+    srcs = [
+        "retry.go",
+        "service.go",
+    ],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/payments/services",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = [
+        "//apps/backend-go/internal/events",
+        "//apps/backend-go/internal/idempotency",
+        "//apps/backend-go/internal/payments/domain",
+        "//apps/backend-go/internal/payments/ports",
+        "//apps/backend-go/internal/providers",
+        "//apps/backend-go/internal/providers/lipila",
+        "//apps/backend-go/internal/shared/apperr",
+        "//apps/backend-go/internal/shared/clock",
+        "//apps/backend-go/internal/shared/money",
+    ],
+)

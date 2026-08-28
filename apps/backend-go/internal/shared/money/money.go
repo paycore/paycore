@@ -120,5 +120,5 @@ func (m Money) String() string {
 		sign = "-"
 		amount = -amount
 	}
-	return fmt.Sprintf("%s%s %s%d.%02d", m.Currency, "", sign, amount/100, amount%100)
+	return fmt.Sprintf("%s %s%d.%02d", m.Currency, sign, amount/100, amount%100)
 }

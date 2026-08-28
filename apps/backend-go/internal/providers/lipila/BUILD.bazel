@@ -1,0 +1,23 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "lipila",
+    srcs = [
+        "client.go",
+        "provider.go",
+        "webhook.go",
+    ],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/providers/lipila",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = ["//apps/backend-go/internal/providers"],
+)
+
+go_test(
+    name = "lipila_test",
+    size = "small",
+    srcs = ["webhook_test.go"],
+    deps = [
+        ":lipila",
+        "//apps/backend-go/internal/providers",
+    ],
+)

@@ -1,0 +1,14 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "services",
+    srcs = ["plan_service.go"],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/billing/services",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = [
+        "//apps/backend-go/internal/billing/domain",
+        "//apps/backend-go/internal/billing/ports",
+        "//apps/backend-go/internal/shared/clock",
+        "//apps/backend-go/internal/shared/money",
+    ],
+)

@@ -1,0 +1,747 @@
+openapi: 3.1.0
+
+info:
+  title: paycore Payments & Subscriptions API
+  version: "1.0.0"
+  description: |
+    The external contract of the payment and subscription platform.
+
+    Conventions that apply everywhere:
+
+    * **Money** is an integer count of minor units plus an ISO 4217 currency.
+      `{"amount": 25000, "currency": "ZMW"}` is K250.00. Amounts are never
+      floating point.
+    * **Idempotency**: every mutating endpoint accepts an `Idempotency-Key`
+      header; `POST /payments` requires one. Repeating a request with the same
+      key returns the original response instead of performing the operation
+      again.
+    * **Correlation**: every response carries `X-Request-Id` and
+      `X-Correlation-Id`. Send `X-Correlation-Id` to tie a chain of calls
+      together; quote `X-Request-Id` in support requests.
+    * **Timestamps** are RFC 3339 in UTC.
+    * **Payment status is never taken from the client.** A subscription is
+      activated by a confirmed provider payment, never by a caller asserting
+      that one succeeded.
+
+servers:
+  - url: https://api.example.com/api/v1
+    description: Production
+  - url: http://localhost:8080/api/v1
+    description: Local development
+
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+
+tags:
+  - name: Customers
+  - name: Plans
+  - name: Subscriptions
+  - name: Payments
+  - name: Webhooks
+
+paths:
+  /customers:
+    post:
+      tags: [Customers]
+      summary: Create a customer
+      description: |
+        Idempotent on `external_user_id`: registering the same identity subject
+        twice returns the existing billing customer.
+      operationId: createCustomer
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCustomerRequest'
+      responses:
+        '201':
+          description: Customer created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    get:
+      tags: [Customers]
+      summary: List customers
+      operationId: listCustomers
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: A page of customers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Customer' }
+
+  /customers/{customerID}:
+    parameters:
+      - $ref: '#/components/parameters/CustomerID'
+    get:
+      tags: [Customers]
+      summary: Retrieve a customer
+      operationId: getCustomer
+      responses:
+        '200':
+          description: The customer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Customer' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Customers]
+      summary: Update a customer
+      operationId: updateCustomer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateCustomerRequest' }
+      responses:
+        '200':
+          description: The updated customer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Customer' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /customers/{customerID}/subscriptions:
+    parameters:
+      - $ref: '#/components/parameters/CustomerID'
+    get:
+      tags: [Subscriptions]
+      summary: List a customer's subscriptions
+      operationId: listCustomerSubscriptions
+      responses:
+        '200':
+          description: A page of subscriptions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Subscription' }
+
+  /customers/{customerID}/payments:
+    parameters:
+      - $ref: '#/components/parameters/CustomerID'
+    get:
+      tags: [Payments]
+      summary: List a customer's payments
+      operationId: listCustomerPayments
+      responses:
+        '200':
+          description: A page of payments
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Payment' }
+
+  /plans:
+    get:
+      tags: [Plans]
+      summary: List plans
+      operationId: listPlans
+      parameters:
+        - name: active
+          in: query
+          schema: { type: boolean }
+          description: Return only plans available for new subscriptions.
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: A page of plans
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Plan' }
+    post:
+      tags: [Plans]
+      summary: Create a plan
+      description: |
+        A plan is created inactive unless `active` is explicitly true, so a
+        half-configured plan cannot be subscribed to by accident.
+      operationId: createPlan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePlanRequest' }
+      responses:
+        '201':
+          description: Plan created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plan' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /plans/{planID}:
+    parameters:
+      - name: planID
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Plans]
+      summary: Retrieve a plan
+      operationId: getPlan
+      responses:
+        '200':
+          description: The plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plan' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Plans]
+      summary: Update a plan
+      description: |
+        Price and billing interval are immutable: changing what an existing
+        subscriber is charged would rewrite the terms they agreed to. Publish a
+        new plan and move subscribers to it instead.
+      operationId: updatePlan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdatePlanRequest' }
+      responses:
+        '200':
+          description: The updated plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plan' }
+
+  /subscriptions:
+    post:
+      tags: [Subscriptions]
+      summary: Create a subscription
+      description: |
+        Creates the subscription and starts its first payment. The subscription
+        is returned in `INCOMPLETE` (or `TRIALING` for a plan with a trial); it
+        becomes `ACTIVE` only when the provider confirms payment.
+      operationId: createSubscription
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSubscriptionRequest' }
+      responses:
+        '201':
+          description: Subscription created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subscription: { $ref: '#/components/schemas/Subscription' }
+                  payment_id:
+                    type: string
+                    description: The initial payment; absent during a trial.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /subscriptions/{subscriptionID}:
+    parameters:
+      - $ref: '#/components/parameters/SubscriptionID'
+    get:
+      tags: [Subscriptions]
+      summary: Retrieve a subscription
+      operationId: getSubscription
+      responses:
+        '200':
+          description: The subscription
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subscription' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /subscriptions/{subscriptionID}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/SubscriptionID'
+    post:
+      tags: [Subscriptions]
+      summary: Cancel a subscription
+      description: |
+        Defaults to cancelling at the end of the current period, which keeps
+        the customer entitled to what they have already paid for. Pass
+        `at_period_end: false` to cancel immediately; this does not refund.
+      operationId: cancelSubscription
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                at_period_end: { type: boolean, default: true }
+                reason: { type: string }
+      responses:
+        '200':
+          description: The updated subscription
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subscription' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /subscriptions/{subscriptionID}/reactivate:
+    parameters:
+      - $ref: '#/components/parameters/SubscriptionID'
+    post:
+      tags: [Subscriptions]
+      summary: Clear a scheduled cancellation
+      operationId: reactivateSubscription
+      responses:
+        '200':
+          description: The updated subscription
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subscription' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /subscriptions/{subscriptionID}/change-plan:
+    parameters:
+      - $ref: '#/components/parameters/SubscriptionID'
+    post:
+      tags: [Subscriptions]
+      summary: Move a subscription to another plan
+      description: |
+        The new terms take effect from the next billing period; the current
+        period is not prorated.
+      operationId: changeSubscriptionPlan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan_id]
+              properties:
+                plan_id: { type: string }
+      responses:
+        '200':
+          description: The updated subscription
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Subscription' }
+
+  /payments:
+    post:
+      tags: [Payments]
+      summary: Create a payment
+      description: |
+        Requires an `Idempotency-Key`. A retried request with the same key
+        returns the original payment rather than collecting again.
+      operationId: createPayment
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePaymentRequest' }
+      responses:
+        '201':
+          description: Payment created and handed to the provider
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ProviderUnavailable' }
+
+  /payments/{paymentID}:
+    parameters:
+      - $ref: '#/components/parameters/PaymentID'
+    get:
+      tags: [Payments]
+      summary: Retrieve a payment
+      operationId: getPayment
+      responses:
+        '200':
+          description: The payment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /payments/{paymentID}/attempts:
+    parameters:
+      - $ref: '#/components/parameters/PaymentID'
+    get:
+      tags: [Payments]
+      summary: List the attempts made on a payment
+      description: |
+        Attempts are append-only: a payment that failed twice and succeeded on
+        the third try keeps all three records.
+      operationId: listPaymentAttempts
+      responses:
+        '200':
+          description: The attempts, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/PaymentAttempt' }
+
+  /webhooks/lipila:
+    post:
+      tags: [Webhooks]
+      summary: Lipila payment callback
+      description: |
+        Authenticated by an HMAC-SHA256 signature over the raw request body in
+        `X-Lipila-Signature`, **not** by user credentials. Processing is
+        idempotent on the provider's `event_id`: a redelivered event returns
+        200 with `duplicate: true` and changes nothing.
+      operationId: lipilaWebhook
+      security: []
+      parameters:
+        - name: X-Lipila-Signature
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_id, status]
+              properties:
+                event_id: { type: string }
+                event_type: { type: string }
+                transaction_id: { type: string }
+                reference:
+                  type: string
+                  description: The payment id we supplied when collecting.
+                status: { type: string }
+                amount: { type: integer, format: int64 }
+                currency: { type: string }
+                failure_code: { type: string }
+                failure_message: { type: string }
+                timestamp: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Received. `duplicate` is true for a redelivery.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  received: { type: boolean }
+                  duplicate: { type: boolean }
+                  event_id: { type: string }
+        '401':
+          description: The signature could not be verified. Do not redeliver.
+        '503':
+          description: Temporarily unable to process. Redeliver.
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: { type: string, maxLength: 255 }
+      description: Client-generated key that makes a retry safe.
+    IdempotencyKeyRequired:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, maxLength: 255 }
+    CustomerID:
+      name: customerID
+      in: path
+      required: true
+      schema: { type: string }
+    SubscriptionID:
+      name: subscriptionID
+      in: path
+      required: true
+      schema: { type: string }
+    PaymentID:
+      name: paymentID
+      in: path
+      required: true
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    Offset:
+      name: offset
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+
+  responses:
+    BadRequest:
+      description: The request was rejected.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: Authentication is required or the credentials are invalid.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: The credential is not permitted to perform this operation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: No such resource.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: The operation conflicts with the current state.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ProviderUnavailable:
+      description: The payment provider is unavailable. Retry with the same key.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          required: [type, code, message]
+          properties:
+            type:
+              type: string
+              enum: [invalid_request, not_found, conflict, unauthorized,
+                     forbidden, rate_limited, provider_error, unavailable, internal]
+            code:
+              type: string
+              description: Stable identifier clients may branch on.
+              examples: [subscription_invalid_transition, idempotency_key_reused]
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+            request_id: { type: string }
+
+    Customer:
+      type: object
+      properties:
+        id: { type: string, examples: ["cus_01J8Z9C4KQ4T6R0Q7E8H1M2N3P"] }
+        external_user_id:
+          type: string
+          description: Reference to the identity platform that owns this user.
+        email: { type: string }
+        phone: { type: string }
+        country: { type: string, minLength: 2, maxLength: 2 }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+        status: { type: string, enum: [ACTIVE, INACTIVE, BLOCKED] }
+        metadata: { type: object, additionalProperties: { type: string } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateCustomerRequest:
+      type: object
+      required: [external_user_id]
+      description: At least one of `email` or `phone` is required.
+      properties:
+        external_user_id: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        country: { type: string }
+        currency: { type: string }
+        metadata: { type: object, additionalProperties: { type: string } }
+
+    UpdateCustomerRequest:
+      type: object
+      properties:
+        email: { type: string }
+        phone: { type: string }
+        country: { type: string }
+        currency: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE, BLOCKED] }
+        metadata: { type: object, additionalProperties: { type: string } }
+
+    Plan:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        amount:
+          type: integer
+          format: int64
+          description: Price in minor units. 25000 with currency ZMW is K250.00.
+        currency: { type: string }
+        billing_interval: { type: string, enum: [DAY, WEEK, MONTH, YEAR] }
+        billing_interval_count:
+          type: integer
+          description: 3 with MONTH is quarterly billing.
+        trial_days: { type: integer }
+        active: { type: boolean }
+        metadata: { type: object, additionalProperties: { type: string } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreatePlanRequest:
+      type: object
+      required: [name, amount, currency, billing_interval]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        amount: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string }
+        billing_interval: { type: string, enum: [DAY, WEEK, MONTH, YEAR] }
+        billing_interval_count: { type: integer, minimum: 1, default: 1 }
+        trial_days: { type: integer, minimum: 0, default: 0 }
+        active: { type: boolean, default: false }
+        metadata: { type: object, additionalProperties: { type: string } }
+
+    UpdatePlanRequest:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+        trial_days: { type: integer, minimum: 0 }
+        active: { type: boolean }
+        metadata: { type: object, additionalProperties: { type: string } }
+
+    Subscription:
+      type: object
+      properties:
+        id: { type: string }
+        customer_id: { type: string }
+        plan_id: { type: string }
+        status:
+          type: string
+          enum: [INCOMPLETE, TRIALING, ACTIVE, PAST_DUE, CANCELED, EXPIRED,
+                 PAUSED, UNPAID, SUSPENDED]
+        entitled:
+          type: boolean
+          description: |
+            Whether the customer should currently receive the plan's benefits.
+            True for ACTIVE, TRIALING and PAST_DUE (inside the grace period).
+        started_at: { type: string, format: date-time }
+        current_period_start: { type: string, format: date-time }
+        current_period_end: { type: string, format: date-time }
+        next_billing_at: { type: string, format: date-time }
+        trial_end_at: { type: string, format: date-time }
+        cancel_at_period_end: { type: boolean }
+        canceled_at: { type: string, format: date-time }
+        grace_ends_at: { type: string, format: date-time }
+        metadata: { type: object, additionalProperties: { type: string } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    CreateSubscriptionRequest:
+      type: object
+      required: [customer_id, plan_id]
+      properties:
+        customer_id: { type: string }
+        plan_id: { type: string }
+        metadata: { type: object, additionalProperties: { type: string } }
+
+    Payment:
+      type: object
+      properties:
+        id: { type: string }
+        customer_id: { type: string }
+        subscription_id: { type: string }
+        amount: { type: integer, format: int64 }
+        currency: { type: string }
+        status:
+          type: string
+          enum: [PENDING, PROCESSING, SUCCEEDED, FAILED, CANCELED, EXPIRED,
+                 REFUNDED, PARTIALLY_REFUNDED]
+        payment_type:
+          type: string
+          enum: [INITIAL_SUBSCRIPTION, RENEWAL, ONE_TIME, UPGRADE, DOWNGRADE, MANUAL]
+        provider: { type: string, examples: [lipila] }
+        provider_reference:
+          type: string
+          description: The provider's own identifier; preserved for the life of the record.
+        description: { type: string }
+        failure_code: { type: string }
+        failure_message: { type: string }
+        attempt_count: { type: integer }
+        next_retry_at: { type: string, format: date-time }
+        metadata: { type: object, additionalProperties: { type: string } }
+        created_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time }
+        failed_at: { type: string, format: date-time }
+
+    CreatePaymentRequest:
+      type: object
+      required: [customer_id, amount, currency]
+      properties:
+        customer_id: { type: string }
+        subscription_id: { type: string }
+        amount:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Amount in minor units.
+        currency: { type: string }
+        payment_type:
+          type: string
+          enum: [INITIAL_SUBSCRIPTION, RENEWAL, ONE_TIME, UPGRADE, DOWNGRADE, MANUAL]
+          default: ONE_TIME
+        description: { type: string }
+        provider:
+          type: string
+          description: Overrides the default provider routing.
+        metadata: { type: object, additionalProperties: { type: string } }
+
+    PaymentAttempt:
+      type: object
+      properties:
+        id: { type: string }
+        payment_id: { type: string }
+        attempt_number: { type: integer }
+        provider: { type: string }
+        provider_reference: { type: string }
+        status: { type: string }
+        failure_code: { type: string }
+        failure_message: { type: string }
+        requested_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time }

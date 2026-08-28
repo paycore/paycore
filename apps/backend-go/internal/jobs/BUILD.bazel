@@ -1,0 +1,18 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "jobs",
+    srcs = [
+        "client.go",
+        "scheduler.go",
+        "server.go",
+        "tasks.go",
+    ],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/jobs",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = [
+        "//apps/backend-go/internal/infrastructure/logging",
+        "//apps/backend-go/internal/shared/ids",
+        "@com_github_hibiken_asynq//:asynq",
+    ],
+)

@@ -1,0 +1,59 @@
+# End-to-end tests for the critical workflows (DOCUMENTATION section 42).
+#
+# They need PostgreSQL from docker-compose, so they are tagged "integration"
+# and excluded from the default `bazel test //...` by the test_tag_filters in
+# //.bazelrc. Run them explicitly:
+#
+#   docker compose up -d
+#   bazel test //apps/backend-go/tests/integration:integration_test \
+#       --test_tag_filters= --test_env=TEST_DATABASE_URL
+#
+# or, without Bazel:  make test-integration
+#
+# Written by hand: the sources are behind the "integration" build tag, so
+# gazelle sees no files here.
+# gazelle:ignore
+
+load("@rules_go//go:def.bzl", "go_test")
+
+go_test(
+    name = "integration_test",
+    size = "large",
+    srcs = [
+        "fakes_test.go",
+        "harness_test.go",
+        "lifecycle_test.go",
+    ],
+    # Selects the sources behind //go:build integration.
+    gotags = ["integration"],
+    tags = [
+        "external",
+        "integration",
+        # Talks to localhost datastores.
+        "no-sandbox",
+        "requires-network",
+    ],
+    deps = [
+        "//apps/backend-go/internal/billing/adapters/postgres",
+        "//apps/backend-go/internal/billing/services",
+        "//apps/backend-go/internal/customers/adapters/postgres",
+        "//apps/backend-go/internal/customers/services",
+        "//apps/backend-go/internal/events/outbox",
+        "//apps/backend-go/internal/idempotency",
+        "//apps/backend-go/internal/infrastructure/postgres",
+        "//apps/backend-go/internal/payments/adapters/postgres",
+        "//apps/backend-go/internal/payments/domain",
+        "//apps/backend-go/internal/payments/ports",
+        "//apps/backend-go/internal/payments/services",
+        "//apps/backend-go/internal/providers",
+        "//apps/backend-go/internal/shared/clock",
+        "//apps/backend-go/internal/subscriptions/adapters/postgres",
+        "//apps/backend-go/internal/subscriptions/domain",
+        "//apps/backend-go/internal/subscriptions/ports",
+        "//apps/backend-go/internal/subscriptions/services",
+        "//apps/backend-go/internal/webhooks/adapters/postgres",
+        "//apps/backend-go/internal/webhooks/services",
+        "//apps/backend-go/migrations",
+        "@com_github_jackc_pgx_v5//pgxpool",
+    ],
+)

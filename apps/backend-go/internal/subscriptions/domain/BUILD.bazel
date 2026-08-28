@@ -1,0 +1,22 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "domain",
+    srcs = [
+        "status.go",
+        "subscription.go",
+    ],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/subscriptions/domain",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = [
+        "//apps/backend-go/internal/shared/apperr",
+        "//apps/backend-go/internal/shared/ids",
+    ],
+)
+
+go_test(
+    name = "domain_test",
+    size = "small",
+    srcs = ["subscription_test.go"],
+    deps = [":domain"],
+)

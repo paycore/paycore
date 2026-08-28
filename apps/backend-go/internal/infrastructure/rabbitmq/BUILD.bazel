@@ -1,0 +1,9 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "rabbitmq",
+    srcs = ["rabbitmq.go"],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/infrastructure/rabbitmq",
+    visibility = ["//apps/backend-go:__subpackages__"],
+    deps = ["@com_github_rabbitmq_amqp091_go//:amqp091-go"],
+)

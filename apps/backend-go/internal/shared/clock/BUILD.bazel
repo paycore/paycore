@@ -1,0 +1,8 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "clock",
+    srcs = ["clock.go"],
+    importpath = "github.com/paycore/paycore/apps/backend-go/internal/shared/clock",
+    visibility = ["//apps/backend-go:__subpackages__"],
+)
