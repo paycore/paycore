@@ -1,0 +1,21 @@
+# The Next.js web client. Driven through bun; see //tools/bun:defs.bzl for why
+# this part of the repo is not hermetic.
+#
+#   bazel run //:bun_install          install workspace dependencies
+#   bazel run //apps/web-client:dev   http://localhost:3000
+#
+# gazelle:ignore
+
+load("//tools/bun:defs.bzl", "bun_task")
+
+package(default_visibility = ["//visibility:public"])
+
+bun_task(name = "dev")
+
+bun_task(name = "build")
+
+bun_task(name = "start")
+
+bun_task(name = "lint")
+
+bun_task(name = "typecheck")
