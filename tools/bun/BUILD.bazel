@@ -4,14 +4,18 @@ package(default_visibility = ["//visibility:public"])
 
 exports_files([
     "bun.sh",
+    "run.sh",
+    "install.sh",
     "defs.bzl",
 ])
 
-# `bazel run //tools/bun -- install` etc.
+# Escape hatch for anything the bun_task macro does not cover:
+#   bazel run //tools/bun -- --version
 sh_binary(
     name = "bun",
     srcs = ["bun.sh"],
     tags = [
+        "manual",
         "no-sandbox",
         "requires-network",
     ],

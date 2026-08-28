@@ -1,36 +1,27 @@
 # web-client
 
-The Next.js web application. **Not generated yet** — this directory is the
-placeholder the workspace expects.
+The Next.js web application, generated with `create-next-app` and left as
+boilerplate: App Router, TypeScript, Tailwind CSS v4 and ESLint. There is no
+product code in it yet beyond the default landing page.
 
-## Generate it
-
-From the repository root:
+## Running it
 
 ```bash
-bunx create-next-app@latest apps/web-client --ts --app --use-bun
+bazel run //:bun_install          # once, from the repository root
+bazel run //apps/web-client:dev   # http://localhost:3000
 ```
 
-Then set `"name": "web-client"` in `apps/web-client/package.json` so the root
-workspace and the `bun --filter` scripts pick it up, and run `bun install` at
-the root.
+Or straight through bun, from the repository root:
 
-## Wire it into Bazel
-
-Create `apps/web-client/BUILD.bazel`:
-
-```python
-load("//tools/bun:defs.bzl", "bun_install", "bun_task")
-
-bun_install(name = "install")
-bun_task(name = "dev", script = "dev")
-bun_task(name = "build", script = "build")
-bun_task(name = "test", script = "test")
+```bash
+bun install
+bun run web            # or: bun --filter web-client dev
 ```
 
-Then `bazel run //apps/web-client:dev` runs the app. These targets shell out to
-the bun pinned in `//:.bun-version`; see `tools/bun/defs.bzl` for why the JS
-side is not hermetic yet.
+Available targets: `dev`, `build`, `start`, `lint`, `typecheck` — each one both
+a package.json script and a `bazel run //apps/web-client:<name>` target. They
+shell out to the bun pinned in `//:.bun-version`; see `tools/bun/defs.bzl` for
+why this part of the repo is not hermetic.
 
 ## Talking to the API
 
@@ -38,14 +29,23 @@ The backend contract is `apps/backend-go/api/openapi/openapi.yaml`. Generate a
 typed client from it rather than hand-writing fetch calls:
 
 ```bash
-bunx openapi-typescript apps/backend-go/api/openapi/openapi.yaml \
-  -o packages/api-client/src/schema.ts
+bunx openapi-typescript ../backend-go/api/openapi/openapi.yaml \
+  -o ../../packages/api-client/src/schema.ts
 ```
+
+Point the app at the API with `NEXT_PUBLIC_API_URL` in `apps/web-client/.env.local`
+(git-ignored); the backend serves `http://localhost:8080/api/v1` locally.
 
 Two rules matter on the client side:
 
 - **Money is an integer of minor units.** `{"amount": 25000, "currency": "ZMW"}`
-  is K250.00. Format for display; never do arithmetic in floats.
-- **Never treat a client-side signal as proof of payment.** The UI polls
-  `GET /api/v1/payments/{id}` or waits for a push; the subscription becomes
-  `ACTIVE` only when the provider confirms.
+  is K250.00. Format it for display; never do arithmetic in floats, and never
+  round-trip it through one.
+- **Never treat a client-side signal as proof of payment.** After starting a
+  payment, poll `GET /api/v1/payments/{id}` until it reaches a terminal status.
+  The subscription becomes `ACTIVE` only when the provider confirms — the
+  backend will not take the browser's word for it.
+
+Send an `Idempotency-Key` on every mutating request, and reuse the same key
+when retrying one: that is what stops a flaky connection from creating two
+subscriptions.

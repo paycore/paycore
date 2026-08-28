@@ -15,8 +15,8 @@ work on it.
 paycore/
 ├── apps/
 │   ├── backend-go/           the Go payment & subscription service
-│   ├── web-client/           Next.js app (to be generated; bun)
-│   └── mobile-app/           React Native app (to be generated; bun)
+│   ├── web-client/           Next.js web app (bun)
+│   └── mobile-app/           Expo React Native app (bun)
 ├── packages/                 shared TypeScript packages (bun workspaces)
 ├── shared/proto/             language-neutral contracts (protobuf)
 ├── tools/bun/                bun wrappers for the JS apps
@@ -100,12 +100,20 @@ anyone without Bazel.
 
 ### The JavaScript apps
 
-The frontends are not generated yet; `apps/web-client/README.md` and
-`apps/mobile-app/README.md` say how to create them and wire them in. They are
-driven through bun, via `bazel run` targets defined in `tools/bun/defs.bzl`.
-This part is deliberately **not** hermetic: there is no bun ruleset in the
-Bazel Central Registry yet, so those targets shell out to the bun version
-pinned in `.bun-version`. Go and protobuf are fully hermetic.
+Both frontends are scaffolded and left as boilerplate — `web-client` is
+Next.js (App Router, TypeScript, Tailwind), `mobile-app` is Expo with
+expo-router and typed routes:
+
+```bash
+bazel run //:bun_install            # install workspace dependencies
+bazel run //apps/web-client:dev     # http://localhost:3000
+bazel run //apps/mobile-app:start   # Expo dev server
+```
+
+Every package.json script has a matching `bazel run` target. This part is
+deliberately **not** hermetic: there is no bun ruleset in the Bazel Central
+Registry yet, so those targets shell out to the bun pinned in `.bun-version`.
+Go and protobuf are fully hermetic.
 
 ## Testing
 

@@ -10,41 +10,37 @@ Usage in apps/web-client/BUILD.bazel:
 
     bun_task(name = "dev",   script = "dev")
     bun_task(name = "build", script = "build")
-    bun_task(name = "test",  script = "test")
 """
 
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 
-def bun_task(name, script, package_dir = None, args = None, **kwargs):
+# These targets operate on the source tree and fetch from the network, so they
+# are never part of a sandboxed build.
+_TAGS = [
+    "manual",
+    "no-sandbox",
+    "requires-network",
+]
+
+def bun_task(name, script = None, package_dir = None, args = None, **kwargs):
     """Creates a `bazel run` target that runs `bun run <script>` in a package.
 
     Args:
         name: target name.
-        script: package.json script to run.
+        script: package.json script to run; defaults to the target name.
         package_dir: workspace-relative directory of the package.json;
             defaults to the directory of the calling BUILD file.
-        args: extra arguments appended to the bun invocation.
+        args: extra arguments appended after the script name.
         **kwargs: forwarded to sh_binary.
     """
-    pkg = package_dir if package_dir != None else native.package_name()
-    runner = "_%s_runner.sh" % name
-    native.genrule(
-        name = "_%s_runner" % name,
-        outs = [runner],
-        cmd = """cat > $@ <<'SH'
-#!/usr/bin/env bash
-set -euo pipefail
-cd "${{BUILD_WORKSPACE_DIRECTORY}}/{pkg}"
-exec "${{BUILD_WORKSPACE_DIRECTORY}}/tools/bun/bun.sh" run {script} "$@"
-SH
-chmod +x $@""".format(pkg = pkg, script = script),
-        executable = True,
-    )
     sh_binary(
         name = name,
-        srcs = [runner],
-        args = args,
-        tags = kwargs.pop("tags", []) + ["requires-network", "no-sandbox"],
+        srcs = ["//tools/bun:run.sh"],
+        args = [
+            package_dir if package_dir != None else native.package_name(),
+            script if script != None else name,
+        ] + (args or []),
+        tags = _TAGS + kwargs.pop("tags", []),
         **kwargs
     )
 
@@ -53,27 +49,15 @@ def bun_install(name = "install", package_dir = None, **kwargs):
 
     Args:
         name: target name.
-        package_dir: workspace-relative directory of the package.json;
-            defaults to the directory of the calling BUILD file.
+        package_dir: workspace-relative directory to install from; defaults to
+            the directory of the calling BUILD file. For a bun workspace this
+            is normally the repository root.
         **kwargs: forwarded to sh_binary.
     """
-    pkg = package_dir if package_dir != None else native.package_name()
-    runner = "_%s_runner.sh" % name
-    native.genrule(
-        name = "_%s_runner" % name,
-        outs = [runner],
-        cmd = """cat > $@ <<'SH'
-#!/usr/bin/env bash
-set -euo pipefail
-cd "${{BUILD_WORKSPACE_DIRECTORY}}/{pkg}"
-exec "${{BUILD_WORKSPACE_DIRECTORY}}/tools/bun/bun.sh" install --frozen-lockfile "$@"
-SH
-chmod +x $@""".format(pkg = pkg),
-        executable = True,
-    )
     sh_binary(
         name = name,
-        srcs = [runner],
-        tags = kwargs.pop("tags", []) + ["requires-network", "no-sandbox"],
+        srcs = ["//tools/bun:install.sh"],
+        args = [package_dir if package_dir != None else native.package_name()],
+        tags = _TAGS + kwargs.pop("tags", []),
         **kwargs
     )
