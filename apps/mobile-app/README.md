@@ -1,12 +1,17 @@
 # mobile-app
 
-The React Native application, generated with `create-expo-app` and left as
-boilerplate: the blank TypeScript template. There is no product code in it yet
-beyond the default screen.
+The Expo React Native application, generated with `bun create expo-app` on the
+default template and left as boilerplate: expo-router with file-based routing,
+typed routes, themed components and a two-tab starter screen. No product code
+yet.
 
 App identity lives in `app.json`: it is **Paycore**, slug `paycore-mobile`,
 bundle id `com.paycore.mobile`, URL scheme `paycore` — the scheme is what a
 payment flow deep-links back into.
+
+Routes are `src/app/`, everything else is under `src/` behind the `@/*` alias.
+`bun run reset-project` returns the app to a blank slate when you want the
+starter screens gone.
 
 ## Running it
 
@@ -19,12 +24,19 @@ Or straight through bun, from the repository root:
 
 ```bash
 bun install
-bun run mobile         # or: bun --filter mobile-app start
+bun run mobile        # or: bun --filter mobile-app start
 ```
 
-Available targets: `start`, `ios`, `android`, `web`, `typecheck` — each one
-both a package.json script and a `bazel run //apps/mobile-app:<name>` target.
-`ios` and `android` need the platform toolchains installed locally.
+Available targets: `start`, `ios`, `android`, `web`, `lint`, `typecheck` — each
+one both a package.json script and a `bazel run //apps/mobile-app:<name>`
+target. `ios` and `android` need the platform toolchains installed locally, and
+`lint` installs an ESLint config on its first run.
+
+> **Typecheck needs the dev server to have run once.** Expo generates
+> `expo-env.d.ts` and `.expo/types/router.d.ts` — which supply the CSS-module
+> and typed-route declarations — when the dev server starts, and its own
+> .gitignore keeps them out of the repository. On a fresh clone, run
+> `bun run mobile` once before `bun run typecheck`.
 
 > Metro does not always resolve symlinked workspace packages cleanly. If it
 > cannot find a shared package from `packages/`, add the workspace root to

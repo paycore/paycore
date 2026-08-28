@@ -101,7 +101,8 @@ anyone without Bazel.
 ### The JavaScript apps
 
 Both frontends are scaffolded and left as boilerplate — `web-client` is
-Next.js (App Router, TypeScript, Tailwind), `mobile-app` is Expo React Native:
+Next.js (App Router, TypeScript, Tailwind), `mobile-app` is Expo with
+expo-router and typed routes:
 
 ```bash
 bazel run //:bun_install            # install workspace dependencies

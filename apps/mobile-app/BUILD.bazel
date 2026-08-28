@@ -1,5 +1,5 @@
-# The Expo / React Native mobile app. Driven through bun; see
-# //tools/bun:defs.bzl for why this part of the repo is not hermetic.
+# The Expo React Native app. Driven through bun; see //tools/bun:defs.bzl for
+# why this part of the repo is not hermetic.
 #
 #   bazel run //:bun_install            install workspace dependencies
 #   bazel run //apps/mobile-app:start   Expo dev server
@@ -19,3 +19,6 @@ bun_task(name = "android")
 bun_task(name = "web")
 
 bun_task(name = "typecheck")
+
+# `expo lint` installs an ESLint config on its first run.
+bun_task(name = "lint")
