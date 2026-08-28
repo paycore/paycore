@@ -7,20 +7,37 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
+/**
+ * The palette is strictly monochrome: pure black and white with neutral greys
+ * between them, and no hue anywhere. Emphasis comes from contrast, weight and
+ * space rather than colour.
+ *
+ * `accent` is the high-contrast surface (black on light, white on dark) and
+ * `onAccent` is what sits on top of it, so a primary button reads correctly in
+ * both schemes without branching at the call site.
+ */
 export const Colors = {
   light: {
     text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    textSecondary: '#6B6B6B',
+    textTertiary: '#9E9E9E',
+    background: '#FFFFFF',
+    backgroundElement: '#F2F2F2',
+    backgroundSelected: '#E4E4E4',
+    border: '#DCDCDC',
+    accent: '#000000',
+    onAccent: '#FFFFFF',
   },
   dark: {
-    text: '#ffffff',
+    text: '#FFFFFF',
+    textSecondary: '#9A9A9A',
+    textTertiary: '#6B6B6B',
     background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    backgroundElement: '#141414',
+    backgroundSelected: '#242424',
+    border: '#2A2A2A',
+    accent: '#FFFFFF',
+    onAccent: '#000000',
   },
 } as const;
 

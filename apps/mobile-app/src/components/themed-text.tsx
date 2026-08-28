@@ -63,7 +63,10 @@ const styles = StyleSheet.create({
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
-    color: '#3c87f7',
+    fontWeight: 700,
+    // No colour of its own: it inherits the theme's text colour and earns
+    // emphasis from weight and the underline instead.
+    textDecorationLine: 'underline',
   },
   code: {
     fontFamily: Fonts.mono,
