@@ -1,0 +1,36 @@
+load("@buildifier_prebuilt//:rules.bzl", "buildifier")
+load("@gazelle//:def.bzl", "gazelle")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "go.work",
+    ".env.example",
+])
+
+# Generated BUILD files are never checked in for third-party Go modules; the
+# module path prefix is declared per Go module (see //apps/backend-go).
+# gazelle:exclude bazel-out
+# gazelle:exclude node_modules
+# gazelle:exclude **/node_modules
+
+# Regenerate BUILD files:  bazel run //:gazelle
+gazelle(name = "gazelle")
+
+# Go module deps are read straight from //:go.work by the go_deps extension in
+# MODULE.bazel. After changing a go.mod, run `bazel mod tidy` (see `make deps`)
+# to refresh the use_repo() list.
+
+buildifier(
+    name = "buildifier",
+    exclude_patterns = ["./bazel-*/**"],
+    lint_mode = "fix",
+    mode = "fix",
+)
+
+buildifier(
+    name = "buildifier.check",
+    exclude_patterns = ["./bazel-*/**"],
+    lint_mode = "warn",
+    mode = "diff",
+)

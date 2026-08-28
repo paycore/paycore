@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package paycore.customer.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/paycore/paycore/shared/proto/gen/go/paycore/customer/v1;customerv1";
+
+enum CustomerStatus {
+  CUSTOMER_STATUS_UNSPECIFIED = 0;
+  CUSTOMER_STATUS_ACTIVE = 1;
+  CUSTOMER_STATUS_INACTIVE = 2;
+  CUSTOMER_STATUS_BLOCKED = 3;
+}
+
+// A customer that can own subscriptions and make payments.
+//
+// This service is deliberately NOT the identity service: external_user_id
+// references the identity platform that owns authentication and profile data.
+message Customer {
+  string id = 1;
+  string external_user_id = 2;
+  string email = 3;
+  string phone = 4;
+  // ISO 3166-1 alpha-2.
+  string country = 5;
+  // ISO 4217, the customer's default billing currency.
+  string currency = 6;
+  CustomerStatus status = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+}

@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package paycore.common.v1;
+
+option go_package = "github.com/paycore/paycore/shared/proto/gen/go/paycore/common/v1;commonv1";
+
+// Money is the only representation of a monetary amount allowed to cross a
+// service boundary. Amounts are integer minor units (e.g. ngwee for ZMW,
+// cents for USD). Floating point is never used for money — see DOCUMENTATION
+// section 24.
+message Money {
+  // Amount in minor units. 25000 with currency "ZMW" means K250.00.
+  int64 amount_minor = 1;
+
+  // ISO 4217 alphabetic code, uppercase. Always travels with the amount.
+  string currency = 2;
+}
+
+// Interval of a recurring charge.
+enum BillingInterval {
+  BILLING_INTERVAL_UNSPECIFIED = 0;
+  BILLING_INTERVAL_DAY = 1;
+  BILLING_INTERVAL_WEEK = 2;
+  BILLING_INTERVAL_MONTH = 3;
+  BILLING_INTERVAL_YEAR = 4;
+}

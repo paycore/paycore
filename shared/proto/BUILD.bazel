@@ -1,0 +1,14 @@
+# The protobuf contracts are the language-neutral source of truth for data that
+# crosses a service or language boundary (DOCUMENTATION section 32).
+#
+# The proto import root is this directory, so imports read as
+#   import "paycore/common/v1/money.proto";
+# regardless of which language consumes them.
+#
+# BUILD files here are maintained by hand — gazelle leaves proto rules alone so
+# the generated Go import paths stay stable for downstream consumers.
+# gazelle:proto disable
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["buf.yaml"])

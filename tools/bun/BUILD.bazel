@@ -1,0 +1,18 @@
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files([
+    "bun.sh",
+    "defs.bzl",
+])
+
+# `bazel run //tools/bun -- install` etc.
+sh_binary(
+    name = "bun",
+    srcs = ["bun.sh"],
+    tags = [
+        "no-sandbox",
+        "requires-network",
+    ],
+)

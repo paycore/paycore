@@ -1,0 +1,12 @@
+# Contract linting/breaking-change checks for the shared protobuf definitions.
+#   buf lint
+#   buf breaking --against '.git#branch=main,subdir=shared/proto'
+version: v2
+modules:
+  - path: .
+lint:
+  use:
+    - STANDARD
+breaking:
+  use:
+    - FILE

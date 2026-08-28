@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package paycore.payment.v1;
+
+import "google/protobuf/timestamp.proto";
+import "paycore/common/v1/money.proto";
+
+option go_package = "github.com/paycore/paycore/shared/proto/gen/go/paycore/payment/v1;paymentv1";
+
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_PENDING = 1;
+  PAYMENT_STATUS_PROCESSING = 2;
+  PAYMENT_STATUS_SUCCEEDED = 3;
+  PAYMENT_STATUS_FAILED = 4;
+  PAYMENT_STATUS_CANCELED = 5;
+  PAYMENT_STATUS_EXPIRED = 6;
+  PAYMENT_STATUS_REFUNDED = 7;
+  PAYMENT_STATUS_PARTIALLY_REFUNDED = 8;
+}
+
+enum PaymentType {
+  PAYMENT_TYPE_UNSPECIFIED = 0;
+  PAYMENT_TYPE_INITIAL_SUBSCRIPTION = 1;
+  PAYMENT_TYPE_RENEWAL = 2;
+  PAYMENT_TYPE_ONE_TIME = 3;
+  PAYMENT_TYPE_UPGRADE = 4;
+  PAYMENT_TYPE_DOWNGRADE = 5;
+  PAYMENT_TYPE_MANUAL = 6;
+}
+
+// A payment is modeled independently of any subscription; a subscription is
+// only one of the reasons a payment may exist.
+message Payment {
+  string id = 1;
+  string customer_id = 2;
+  // Empty for one-off payments.
+  string subscription_id = 3;
+  paycore.common.v1.Money amount = 4;
+  PaymentStatus status = 5;
+  PaymentType payment_type = 6;
+  // Adapter that executed the payment, e.g. "lipila".
+  string provider = 7;
+  // The provider's own identifier; never discarded.
+  string provider_reference = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp completed_at = 10;
+  google.protobuf.Timestamp failed_at = 11;
+}
+
+// One attempt at collecting a payment. Retries append attempts; they never
+// overwrite the previous one.
+message PaymentAttempt {
+  string id = 1;
+  string payment_id = 2;
+  uint32 attempt_number = 3;
+  string provider = 4;
+  string provider_reference = 5;
+  PaymentStatus status = 6;
+  string failure_code = 7;
+  string failure_message = 8;
+  google.protobuf.Timestamp requested_at = 9;
+  google.protobuf.Timestamp completed_at = 10;
+}

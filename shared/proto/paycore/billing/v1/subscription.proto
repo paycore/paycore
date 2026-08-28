@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package paycore.billing.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/paycore/paycore/shared/proto/gen/go/paycore/billing/v1;billingv1";
+
+// Lifecycle states of a subscription. Transitions are validated by the domain;
+// see DOCUMENTATION section 6.
+enum SubscriptionStatus {
+  SUBSCRIPTION_STATUS_UNSPECIFIED = 0;
+  SUBSCRIPTION_STATUS_INCOMPLETE = 1;
+  SUBSCRIPTION_STATUS_TRIALING = 2;
+  SUBSCRIPTION_STATUS_ACTIVE = 3;
+  SUBSCRIPTION_STATUS_PAST_DUE = 4;
+  SUBSCRIPTION_STATUS_CANCELED = 5;
+
+  // Reserved for later lifecycle work.
+  SUBSCRIPTION_STATUS_PAUSED = 6;
+  SUBSCRIPTION_STATUS_EXPIRED = 7;
+  SUBSCRIPTION_STATUS_UNPAID = 8;
+  SUBSCRIPTION_STATUS_SUSPENDED = 9;
+}
+
+// A customer's agreement to receive a plan and its entitlements.
+message Subscription {
+  string id = 1;
+  string customer_id = 2;
+  string plan_id = 3;
+  SubscriptionStatus status = 4;
+
+  google.protobuf.Timestamp started_at = 5;
+  google.protobuf.Timestamp current_period_start = 6;
+  google.protobuf.Timestamp current_period_end = 7;
+  google.protobuf.Timestamp next_billing_at = 8;
+  google.protobuf.Timestamp trial_end_at = 9;
+
+  bool cancel_at_period_end = 10;
+  google.protobuf.Timestamp canceled_at = 11;
+
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}

@@ -1,0 +1,39 @@
+# ---------------------------------------------------------------------------
+# paycore Bazel configuration
+# ---------------------------------------------------------------------------
+
+# Bzlmod only; no legacy WORKSPACE resolution.
+common --noenable_workspace
+
+# Reproducible actions: do not leak the developer's shell environment.
+build --incompatible_strict_action_env
+
+# Let //conditions and select() see the host OS.
+common --enable_platform_specific_config
+
+# Go binaries in containers must not link against the host libc.
+build --@rules_go//go/config:pure
+
+# Tests
+test --test_output=errors
+test --test_verbose_timeout_warnings
+test --build_tests_only
+
+# Integration tests talk to postgres/redis/rabbitmq and are tagged so they are
+# excluded from the default `bazel test //...` run:
+#   bazel test //... --test_tag_filters=integration
+test --test_tag_filters=-integration,-manual
+
+# Keep the local disk cache warm across branches.
+build --disk_cache=~/.cache/bazel-disk/paycore
+
+# CI
+build:ci --announce_rc --color=no --show_timestamps --keep_going
+build:ci --disk_cache=
+test:ci --test_output=errors --flaky_test_attempts=2
+
+# Remote cache (fill in and enable per-team):
+# build:remote --remote_cache=grpcs://your-cache.example.com
+# build:remote --remote_upload_local_results=true
+
+try-import %workspace%/.bazelrc.user

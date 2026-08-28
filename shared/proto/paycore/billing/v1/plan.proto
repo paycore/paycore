@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package paycore.billing.v1;
+
+import "google/protobuf/timestamp.proto";
+import "paycore/common/v1/money.proto";
+
+option go_package = "github.com/paycore/paycore/shared/proto/gen/go/paycore/billing/v1;billingv1";
+
+// A plan defines what a customer subscribes to.
+message Plan {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  paycore.common.v1.Money price = 4;
+  paycore.common.v1.BillingInterval billing_interval = 5;
+  // Number of intervals per billing period; 3 + MONTH means quarterly.
+  uint32 billing_interval_count = 6;
+  uint32 trial_days = 7;
+  bool active = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}

@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package paycore.events.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/paycore/paycore/shared/proto/gen/go/paycore/events/v1;eventsv1";
+
+// Envelope carried by every domain event published to RabbitMQ. The wire
+// format on the broker is JSON with exactly these field names (see
+// //apps/backend-go/internal/events); this message is the schema of record so
+// non-Go consumers can generate types.
+//
+// Consumers must tolerate unknown fields: additive payload changes do not bump
+// the schema version.
+message EventEnvelope {
+  // Unique per event, e.g. "evt_01JXYZ...". Consumers deduplicate on it.
+  string event_id = 1;
+
+  // Dotted event name from the catalog below, e.g. "payment.succeeded".
+  string event_type = 2;
+
+  // Schema version of `data`, starting at 1.
+  uint32 version = 3;
+
+  google.protobuf.Timestamp occurred_at = 4;
+
+  // Ties the event back to the request or job that caused it.
+  string correlation_id = 5;
+
+  // Aggregate the event is about, e.g. "payment" / "pay_123".
+  string aggregate_type = 6;
+  string aggregate_id = 7;
+
+  // Event-type specific payload.
+  google.protobuf.Struct data = 8;
+}
+
+// The initial event catalog. Routing keys on the broker are the string form,
+// e.g. "payment.succeeded".
+enum EventType {
+  EVENT_TYPE_UNSPECIFIED = 0;
+
+  EVENT_TYPE_PAYMENT_CREATED = 1;
+  EVENT_TYPE_PAYMENT_PROCESSING = 2;
+  EVENT_TYPE_PAYMENT_SUCCEEDED = 3;
+  EVENT_TYPE_PAYMENT_FAILED = 4;
+  EVENT_TYPE_PAYMENT_CANCELED = 5;
+  EVENT_TYPE_PAYMENT_REFUNDED = 6;
+
+  EVENT_TYPE_SUBSCRIPTION_CREATED = 20;
+  EVENT_TYPE_SUBSCRIPTION_ACTIVATED = 21;
+  EVENT_TYPE_SUBSCRIPTION_RENEWAL_DUE = 22;
+  EVENT_TYPE_SUBSCRIPTION_RENEWED = 23;
+  EVENT_TYPE_SUBSCRIPTION_PAYMENT_FAILED = 24;
+  EVENT_TYPE_SUBSCRIPTION_PAST_DUE = 25;
+  EVENT_TYPE_SUBSCRIPTION_CANCELED = 26;
+  EVENT_TYPE_SUBSCRIPTION_EXPIRED = 27;
+
+  EVENT_TYPE_CUSTOMER_CREATED = 40;
+  EVENT_TYPE_CUSTOMER_UPDATED = 41;
+}

@@ -1,0 +1,16 @@
+load("@rules_go//proto:def.bzl", "go_proto_library")
+load("@rules_proto//proto:defs.bzl", "proto_library")
+
+package(default_visibility = ["//visibility:public"])
+
+proto_library(
+    name = "common_proto",
+    srcs = ["money.proto"],
+    strip_import_prefix = "/shared/proto",
+)
+
+go_proto_library(
+    name = "common_go_proto",
+    importpath = "github.com/paycore/paycore/shared/proto/gen/go/paycore/common/v1",
+    proto = ":common_proto",
+)

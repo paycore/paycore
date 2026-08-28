@@ -1,0 +1,32 @@
+# Bazel
+/bazel-*
+.bazelrc.user
+MODULE.bazel.lock.user
+
+# Go
+/**/*.test
+/**/*.out
+vendor/
+
+# Node / bun
+node_modules/
+.next/
+.expo/
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & secrets — never commit real values
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local tooling
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+/tmp/
+coverage.out
