@@ -13,6 +13,38 @@ Routes are `src/app/`, everything else is under `src/` behind the `@/*` alias.
 `bun run reset-project` returns the app to a blank slate when you want the
 starter screens gone.
 
+## Onboarding
+
+`src/app/onboarding.tsx` is a four-step introduction shown once, before the
+tabs. `src/app/(tabs)/_layout.tsx` gates on it: the check reads synchronously
+from storage, so the decision happens on the first render and nobody sees a
+flash of the tab bar first.
+
+Everything on the screen is driven by one shared value — the pager's
+fractional scroll position — so the progress segments, the artwork and the
+copy all track the finger rather than snapping when a swipe ends. The artwork
+parallaxes further than the text, which reads as depth. The four visuals in
+`src/components/onboarding/onboarding-visual.tsx` are drawn from views rather
+than images: they stay crisp at any density, invert cleanly between light and
+dark, and add nothing to the bundle. They respect the system reduce-motion
+setting, holding still instead of looping.
+
+To see it again during development:
+
+```ts
+import { useOnboarding } from '@/hooks/use-onboarding';
+
+const { reset } = useOnboarding();
+```
+
+## Colour
+
+The palette is strictly monochrome — pure black and white with neutral greys,
+no hue anywhere, defined in `src/constants/theme.ts`. Emphasis comes from
+contrast, weight and space. `accent` is the high-contrast surface (black on
+light, white on dark) and `onAccent` is what sits on it, so a primary control
+reads correctly in both schemes without branching at the call site.
+
 ## Running it
 
 ```bash
