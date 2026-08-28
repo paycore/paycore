@@ -1,5 +1,6 @@
 load("@buildifier_prebuilt//:rules.bzl", "buildifier")
 load("@gazelle//:def.bzl", "gazelle")
+load("//tools/bun:defs.bzl", "bun_install")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -16,6 +17,13 @@ exports_files([
 
 # Regenerate BUILD files:  bazel run //:gazelle
 gazelle(name = "gazelle")
+
+# JavaScript workspace dependencies for the apps under //apps.
+# bun workspaces resolve from the repository root, so install runs here.
+bun_install(
+    name = "bun_install",
+    package_dir = ".",
+)
 
 # Go module deps are read straight from //:go.work by the go_deps extension in
 # MODULE.bazel. After changing a go.mod, run `bazel mod tidy` (see `make deps`)
