@@ -1,26 +1,117 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens.
+ *
+ * The palette is strictly monochrome — the same values the mobile app uses, so
+ * the two surfaces read as one product. Hierarchy comes from contrast, weight
+ * and space rather than hue, which is also why nothing here leans on an accent
+ * colour: if something needs emphasis it has to earn it typographically.
+ *
+ * Every text token clears WCAG AA 4.5:1 against both the page and a surface,
+ * including the small monospace labels — those are text, not decoration, so
+ * the 3:1 threshold does not apply to them.
+ */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #000000;
+  /* Body copy. 7.8:1 on the page, 7.2:1 on a surface. */
+  --muted: #525252;
+  /* Labels, metadata, timestamps. 5.0:1 on the page, 4.7:1 on a surface. */
+  --faint: #6f6f6f;
+  --surface: #f6f6f6;
+  --border: #e3e3e3;
+  --border-strong: #c9c9c9;
+
+  --radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #000000;
+    --foreground: #ffffff;
+    --muted: #adadad;
+    --faint: #949494;
+    --surface: #0d0d0d;
+    --border: #262626;
+    --border-strong: #3d3d3d;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-card: var(--radius);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* One visible focus ring everywhere, offset so it reads on the page and on
+   the inverted button alike. */
+:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/*
+ * Motion.
+ *
+ * Entrances only, and only to signal that a section is arriving — nothing
+ * moves for decoration. The scroll-driven part runs entirely in CSS through
+ * `animation-timeline: view()`, so the page ships no JavaScript for it. That
+ * feature is not baseline yet, hence the @supports guard: where it is missing,
+ * content is simply visible, which is the correct fallback.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Above the fold: one entrance on load, staggered by depth. */
+  .rise-in {
+    animation: rise 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .rise-delay-1 {
+    animation-delay: 80ms;
+  }
+
+  .rise-delay-2 {
+    animation-delay: 160ms;
+  }
+
+  .rise-delay-3 {
+    animation-delay: 240ms;
+  }
+
+  @supports (animation-timeline: view()) {
+    /* Below the fold: driven by scroll position, not by a timer. */
+    .rise-on-scroll {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+  }
 }
