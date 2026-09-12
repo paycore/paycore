@@ -118,6 +118,34 @@ func (s *Subscription) Activate(periodStart, periodEnd time.Time, now time.Time)
 	return Transition{From: from, To: StatusActive, Reason: "payment_succeeded", At: now}, nil
 }
 
+// ActivateOneTime moves the subscription to ACTIVE for a package bought once.
+//
+// There is no period end and no next billing date: the entitlement is granted
+// outright, so nothing will ever mark this subscription due.
+func (s *Subscription) ActivateOneTime(now time.Time) (Transition, error) {
+	if s.Status == StatusActive {
+		return Transition{From: StatusActive, To: StatusActive, Reason: "already_active", At: now}, nil
+	}
+	if !s.Status.CanTransitionTo(StatusActive) {
+		return Transition{}, ErrInvalidTransition(s.Status, StatusActive)
+	}
+
+	from := s.Status
+	startedAt := now.UTC()
+
+	if s.StartedAt == nil {
+		s.StartedAt = &startedAt
+	}
+	s.Status = StatusActive
+	s.CurrentPeriodStart = &startedAt
+	s.CurrentPeriodEnd = nil
+	s.NextBillingAt = nil
+	s.GraceEndsAt = nil
+	s.UpdatedAt = now
+
+	return Transition{From: from, To: StatusActive, Reason: "one_time_payment_succeeded", At: now}, nil
+}
+
 // Renew extends the billing period after a successful renewal payment.
 func (s *Subscription) Renew(periodEnd time.Time, now time.Time) (Transition, error) {
 	if s.Status != StatusActive && !s.Status.CanTransitionTo(StatusActive) {

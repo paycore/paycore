@@ -422,3 +422,88 @@ func TestRetryingACreateReturnsTheSameSubscription(t *testing.T) {
 		t.Fatalf("the customer has %d subscriptions, want exactly 1", count)
 	}
 }
+
+// TestOneTimePackageNeverComesDue covers the package case: a plan bought once
+// grants its entitlement outright and must never be picked up by the renewal
+// worker.
+func TestOneTimePackageNeverComesDue(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+
+	customer, err := e.customers.CreateCustomer(ctx, customerservices.CreateCustomerInput{
+		ExternalUserID: "user_one_time",
+		Phone:          "+260970000004",
+		Country:        "ZM",
+		Currency:       "ZMW",
+	})
+	if err != nil {
+		t.Fatalf("create customer: %v", err)
+	}
+
+	plan, err := e.plans.CreatePlan(ctx, billingservices.CreatePlanInput{
+		Name:        "Day pass",
+		AmountMinor: 5000,
+		Currency:    "ZMW",
+		Interval:    "ONE_TIME",
+		Active:      true,
+	})
+	if err != nil {
+		t.Fatalf("create one-time plan: %v", err)
+	}
+	if plan.IsRecurring() {
+		t.Fatal("a ONE_TIME plan must not be recurring")
+	}
+
+	created, err := e.subscriptions.Create(ctx, subscriptionservices.CreateInput{
+		CustomerID: customer.ID,
+		PlanID:     plan.ID,
+	})
+	if err != nil {
+		t.Fatalf("buy the package: %v", err)
+	}
+
+	// The payment is a one-off, not the first instalment of anything.
+	payment, err := e.payments.Get(ctx, created.PaymentID)
+	if err != nil {
+		t.Fatalf("get payment: %v", err)
+	}
+	if payment.Type != paymentdomain.TypeOneTime {
+		t.Fatalf("payment type = %s, want ONE_TIME", payment.Type)
+	}
+
+	if _, err := e.webhooks.Process(ctx, e.provider.Name(),
+		webhookPayload(activationEventID(created.PaymentID), created.PaymentID,
+			e.provider.Reference(created.PaymentID), "SUCCEEDED"),
+		"test-signature"); err != nil {
+		t.Fatalf("process webhook: %v", err)
+	}
+
+	subscription, err := e.subscriptions.Get(ctx, created.Subscription.ID)
+	if err != nil {
+		t.Fatalf("get subscription: %v", err)
+	}
+
+	if subscription.Status != subscriptiondomain.StatusActive {
+		t.Fatalf("status = %s, want ACTIVE", subscription.Status)
+	}
+	if !subscription.Status.IsEntitled() {
+		t.Fatal("a purchased package must be entitled")
+	}
+	if subscription.NextBillingAt != nil {
+		t.Fatalf("next_billing_at = %v, want none for a one-time package", subscription.NextBillingAt)
+	}
+	if subscription.CurrentPeriodEnd != nil {
+		t.Fatalf("current_period_end = %v, want none for a one-time package", subscription.CurrentPeriodEnd)
+	}
+
+	// The renewal worker must not see it, now or ever.
+	due, err := e.subscriptions.DueForRenewal(ctx, 100)
+	if err != nil {
+		t.Fatalf("due for renewal: %v", err)
+	}
+	for _, s := range due {
+		if s.ID == subscription.ID {
+			t.Fatal("a one-time package was queued for renewal")
+		}
+	}
+}

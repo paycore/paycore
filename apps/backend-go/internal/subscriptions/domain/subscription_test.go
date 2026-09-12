@@ -259,3 +259,42 @@ func TestEveryStatusIsReachableInTheTransitionTable(t *testing.T) {
 		}
 	}
 }
+
+func TestActivateOneTimeNeverComesDue(t *testing.T) {
+	s := newIncomplete(t)
+
+	transition, err := s.ActivateOneTime(now)
+	if err != nil {
+		t.Fatalf("ActivateOneTime: %v", err)
+	}
+	if transition.To != domain.StatusActive {
+		t.Fatalf("transition to %s, want ACTIVE", transition.To)
+	}
+
+	if s.NextBillingAt != nil {
+		t.Fatal("a package bought once must have no next billing date")
+	}
+	if s.CurrentPeriodEnd != nil {
+		t.Fatal("a package bought once must have no period end")
+	}
+	if !s.Status.IsEntitled() {
+		t.Fatal("a purchased package must be entitled")
+	}
+
+	// The renewal worker asks this question; it must always answer no.
+	for _, when := range []time.Time{now, now.AddDate(1, 0, 0), now.AddDate(10, 0, 0)} {
+		if s.IsDueForRenewal(when) {
+			t.Fatalf("a one-time purchase came due at %s", when)
+		}
+	}
+}
+
+func TestActivateOneTimeIsIdempotent(t *testing.T) {
+	s := newIncomplete(t)
+	if _, err := s.ActivateOneTime(now); err != nil {
+		t.Fatalf("first ActivateOneTime: %v", err)
+	}
+	if _, err := s.ActivateOneTime(now.Add(time.Hour)); err != nil {
+		t.Fatalf("second ActivateOneTime must not error: %v", err)
+	}
+}

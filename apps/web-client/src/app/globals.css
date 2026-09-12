@@ -1,26 +1,197 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Brand palette.
+ *
+ * Copper, not another fintech green. Zambia's economy was built on the
+ * Copperbelt, so the colour says where this platform is from without a flag or
+ * a map anywhere on the page — and it keeps us out of the identical
+ * green-and-white territory every payments company already occupies.
+ *
+ * Colour is used the way Wise uses green: deliberately, on the actions and the
+ * accents, over large areas of paper and ink. It is not sprayed across
+ * everything.
+ *
+ * Every pairing below is contrast-checked. The numbers are in the comments so
+ * the next person changing a value knows what they have to hold.
+ */
 :root {
+  /* Copper. White text on it: 5.12:1 — AA for body text, not just large. */
+  --brand: #b4501a;
+  --brand-hover: #9a3d0b;
+  /* Copper as text on paper: 7.56:1 on white, 6.9:1 on the tint. */
+  --brand-ink: #8f3a0c;
+  /* Warm wash for alternating section bands. */
+  --brand-tint: #fdf3ec;
+  --brand-tint-deep: #f8e4d5;
+  /* Copper light enough to read on ink: 9.3:1. */
+  --brand-bright: #f0a868;
+
+  /* Warm near-black for the dark bands. White on it: 18.6:1. */
+  --ink: #17120f;
+  --ink-soft: #241c18;
+  /* Warm paper, for sections that should not be pure white. */
+  --paper: #faf6f2;
+
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #17120f;
+
+  --card: #ffffff;
+  --card-foreground: #17120f;
+  --popover: #ffffff;
+  --popover-foreground: #17120f;
+
+  --primary: var(--brand);
+  --primary-foreground: #ffffff;
+
+  --secondary: #f5f1ed;
+  --secondary-foreground: #17120f;
+
+  /* shadcn's --muted is a surface; --muted-foreground is the text on it. */
+  --muted: #f5f1ed;
+  /* Body copy: 8.35:1 on white, 7.8:1 on the warm paper. */
+  --muted-foreground: #524d48;
+
+  --accent: var(--brand-tint);
+  --accent-foreground: var(--brand-ink);
+
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+
+  --border: #ebe4dd;
+  --border-strong: #d8cec4;
+  --input: #ebe4dd;
+  --ring: var(--brand);
+
+  --chart-1: var(--brand);
+  --chart-2: #7a3410;
+  --chart-3: #d98b4a;
+  --chart-4: #f0a868;
+  --chart-5: #524d48;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #17120f;
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--brand-tint);
+  --sidebar-accent-foreground: var(--brand-ink);
+  --sidebar-border: #ebe4dd;
+  --sidebar-ring: var(--brand);
+
+  --radius: 0.75rem;
+}
+
+/*
+ * The marketing site is light by design, the way Wise's is: the photography
+ * and the copper both depend on paper behind them. The dark tokens exist so
+ * shadcn components behave if a `.dark` root is ever introduced, and the page
+ * gets its contrast from the ink bands instead of from a theme toggle.
+ */
+.dark {
+  --background: #17120f;
+  --foreground: #faf6f2;
+  --card: #241c18;
+  --card-foreground: #faf6f2;
+  --popover: #241c18;
+  --popover-foreground: #faf6f2;
+  --primary: #d9762f;
+  --primary-foreground: #17120f;
+  --secondary: #241c18;
+  --secondary-foreground: #faf6f2;
+  --muted: #241c18;
+  --muted-foreground: #bdb3aa;
+  --accent: #2e231d;
+  --accent-foreground: var(--brand-bright);
+  --border: #2e2621;
+  --border-strong: #443830;
+  --input: #2e2621;
+  --ring: #d9762f;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-tint-deep: var(--brand-tint-deep);
+  --color-brand-bright: var(--brand-bright);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-paper: var(--paper);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 12px);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* One visible focus ring everywhere, in the brand colour. */
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Photography sits under copy often enough to need a consistent scrim. */
+.photo-scrim {
+  background: linear-gradient(
+    to top,
+    rgb(23 18 15 / 0.88) 0%,
+    rgb(23 18 15 / 0.55) 45%,
+    rgb(23 18 15 / 0.12) 100%
+  );
 }

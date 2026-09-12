@@ -60,6 +60,12 @@ the go-tool shortcuts, Go 1.27 and bun.
 
 ```bash
 make setup       # writes .env, starts postgres/redis/rabbitmq, runs migrations
+```
+
+Then three processes, one per terminal:
+
+```bash
+make run-stub    # stands in for Lipila until you have credentials
 make run-api     # http://localhost:8080
 make run-worker  # renewals, retries, reconciliation, outbox drain
 ```
@@ -72,6 +78,255 @@ curl localhost:8080/readyz    # also checks postgres, redis and rabbitmq
 ```
 
 `make help` lists every target.
+
+## Trying it end to end
+
+Every request needs a credential. `.env` ships a development API key, so send
+it as `X-Api-Key: paycore-dev-key`. It is a SHA-256 digest in config, never the
+raw key — mint another with `printf 'your-key' | shasum -a 256`.
+
+**Create an account.** A customer is the account: it owns subscriptions and
+payments. `external_user_id` points at whatever identity system you use — this
+service verifies tokens but does not issue them, so it is not where people log
+in (see *Accounts and login* below).
+
+```bash
+curl -s localhost:8080/api/v1/customers \
+  -H 'X-Api-Key: paycore-dev-key' -H 'Content-Type: application/json' \
+  -d '{"external_user_id":"user_42","email":"ada@example.com",
+       "phone":"+260970000042","country":"ZM","currency":"ZMW"}'
+```
+
+**Create packages.** A plan is a package. It is recurring when it has an
+interval, and a one-off when its interval is `ONE_TIME`.
+
+```bash
+# Recurring: K250.00 a month. Amounts are integer minor units.
+curl -s localhost:8080/api/v1/plans \
+  -H 'X-Api-Key: paycore-dev-key' -H 'Content-Type: application/json' \
+  -d '{"name":"Standard monthly","amount":25000,"currency":"ZMW",
+       "billing_interval":"MONTH","billing_interval_count":1,"active":true}'
+
+# One-off: K50.00, bought once, never renews.
+curl -s localhost:8080/api/v1/plans \
+  -H 'X-Api-Key: paycore-dev-key' -H 'Content-Type: application/json' \
+  -d '{"name":"Day pass","amount":5000,"currency":"ZMW",
+       "billing_interval":"ONE_TIME","active":true}'
+```
+
+A plan is created inactive unless you pass `active: true`, so a
+half-configured package cannot be subscribed to by accident. Price and
+interval are immutable afterwards: changing what an existing subscriber is
+charged would rewrite the terms they agreed to, so publish a new plan instead.
+
+**Subscribe, or buy.** The same call covers both — the plan decides which it
+is:
+
+```bash
+curl -s localhost:8080/api/v1/subscriptions \
+  -H 'X-Api-Key: paycore-dev-key' -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: sub-001' \
+  -d '{"customer_id":"cus_...","plan_id":"plan_..."}'
+```
+
+It comes back `INCOMPLETE` with a `payment_id`. That is the point: nobody is
+entitled to anything until the provider confirms payment. A couple of seconds
+later the stub calls the webhook back and the subscription becomes `ACTIVE`:
+
+```bash
+curl -s localhost:8080/api/v1/customers/cus_.../subscriptions \
+  -H 'X-Api-Key: paycore-dev-key'
+```
+
+A recurring subscription lands with a `current_period_end` and a
+`next_billing_at`. A one-off purchase lands with neither — it is entitled
+outright and no renewal will ever pick it up.
+
+Always send `Idempotency-Key` on a create, and reuse the same key when
+retrying: that is what stops a dropped connection from charging twice.
+
+### Making payments fail on purpose
+
+The stub picks its outcome from the amount, so you can exercise the unhappy
+paths without touching configuration:
+
+| Amount ends in | What happens                                            |
+| -------------- | ------------------------------------------------------- |
+| `99`           | fails transiently; the payment is scheduled for a retry  |
+| `98`           | fails permanently; no retry is scheduled                 |
+| `97`           | never confirmed, so reconciliation has something to find |
+| anything else  | succeeds after `STUB_CONFIRM_DELAY`                      |
+
+A failed *first* payment leaves the subscription `INCOMPLETE`, not `PAST_DUE`:
+it was never active, so there is no entitlement to keep alive.
+
+### Switching to real Lipila
+
+Point `LIPILA_BASE_URL`, `LIPILA_API_KEY`, `LIPILA_SECRET` and
+`LIPILA_WEBHOOK_SECRET` at the real thing and stop running the stub. Nothing
+else changes — the stub speaks the same API and signs webhooks the same way,
+so the adapter, the signature check and the webhook path are already the ones
+you will use in production. `LIPILA_CALLBACK_URL` has to be reachable from
+Lipila, so in development that means a tunnel.
+
+## Accounts and login
+
+This service is deliberately **not** the identity service (DOCUMENTATION
+section 5.1). It has no passwords, no sign-up and no session:
+
+- **Platform clients** — your own web and mobile apps talking to this backend
+  — authenticate with an API key or a JWT.
+- **People** authenticate against your identity provider, which mints a JWT.
+  Set `JWT_ISSUER`, `JWT_AUDIENCE` and `JWT_PUBLIC_KEY` and this service
+  verifies those tokens; the `sub` claim becomes the principal, and `scope`
+  becomes the permissions.
+- **A customer record is the billing account.** Create one per identity
+  subject with `external_user_id` set to that subject.
+
+If you want sign-up and login inside this repository, that is a new bounded
+context (`internal/identity`) rather than a change to this one — worth doing
+deliberately, not by accident.
+
+## Integrating another application
+
+### Where the boundary goes
+
+paycore is a back-office service. **Your application's backend calls it; your
+users' devices never do.** An API key is a full-access credential, so shipping
+one in a browser bundle or a mobile binary hands every reader of that bundle
+the ability to create and cancel subscriptions.
+
+```
+   your app (browser / mobile)
+            |  your own session
+            v
+   your app's backend  ── X-Api-Key ──►  paycore  ──►  Lipila
+            ^                               |
+            |                               | domain events
+            +──────── RabbitMQ ◄────────────+
+```
+
+Your backend holds the key, decides who is allowed to do what in your product's
+terms, and calls paycore on their behalf.
+
+### 1. Map your users onto customers
+
+Your app already knows who its users are. paycore needs a billing account per
+user, linked by `external_user_id` — whatever id your system already uses:
+
+```http
+POST /api/v1/customers
+{"external_user_id": "user_42", "email": "ada@example.com", "phone": "+2609..."}
+```
+
+Creation is idempotent on `external_user_id`, so calling it again returns the
+existing customer rather than a duplicate. That makes it safe to call
+lazily — on first checkout, say — instead of backfilling every user.
+
+### 2. Sell a package
+
+Plans are your packages, created once by you (an admin screen, a migration, a
+seed script), not per user. At checkout your backend creates the subscription:
+
+```http
+POST /api/v1/subscriptions
+Idempotency-Key: checkout-<your own id>
+{"customer_id": "cus_...", "plan_id": "plan_..."}
+```
+
+It returns `INCOMPLETE` with a `payment_id`. **That is not a failure.** Nobody
+is entitled to anything until the provider confirms the money moved, so your UI
+should say "confirming payment", not "welcome".
+
+Use your own stable identifier — a cart id, an order id — as the idempotency
+key, and reuse it if you retry. That is what stops a dropped connection from
+charging twice.
+
+### 3. Learn the outcome
+
+Two ways, and most apps want both.
+
+**Poll,** for the screen the customer is looking at:
+
+```http
+GET /api/v1/payments/{payment_id}
+```
+
+until `status` is terminal. Good for the few seconds a customer waits after
+approving on their handset.
+
+**Consume events,** for everything else. paycore publishes to the
+`paycore.events` topic exchange on RabbitMQ, with the event type as the routing
+key. Bind a durable queue to the types you care about:
+
+```bash
+# every subscription event
+routing key: subscription.*
+# or everything
+routing key: #
+```
+
+Each message is a versioned envelope:
+
+```json
+{
+  "event_id": "evt_01M14FXESCRJTD4ESFKF9W60Y8",
+  "event_type": "subscription.activated",
+  "version": 1,
+  "occurred_at": "2026-08-28T15:30:48.748034Z",
+  "correlation_id": "cor_01M14FXES2M16X2ZKHCXFVK5VH",
+  "aggregate_type": "subscription",
+  "aggregate_id": "sub_01M14FXCT5P73985YBSW53011S",
+  "data": {
+    "subscription_id": "sub_01M14FXCT5P73985YBSW53011S",
+    "customer_id": "cus_01M14FXCSVTFF85MT0XDWB8BSK",
+    "plan_id": "plan_01M14FXCT0ZFRKZBCWZQEMH8H4",
+    "status": "ACTIVE",
+    "current_period_start": "2026-08-28T15:30:48Z",
+    "current_period_end": "2026-09-28T15:30:48Z",
+    "payment_id": "pay_01M14FXCTBKY0GMQRBM6QNM3EY"
+  }
+}
+```
+
+Three rules for consumers, none optional:
+
+1. **Deduplicate on `event_id`.** Delivery is at least once — a crash between
+   publishing and recording the publish replays the event.
+2. **Tolerate unknown fields.** New fields are added without bumping `version`;
+   only a removal or a change of meaning does that.
+3. **Do not assume order.** `payment.succeeded` and `subscription.activated`
+   are separate events. If you need the current truth, read the API.
+
+The catalog is in `//shared/proto/paycore/events/v1` so a service in another
+language can generate types from it.
+
+### 4. Check entitlement
+
+The question your app actually asks is "may this user use the thing":
+
+```http
+GET /api/v1/customers/{customer_id}/subscriptions
+```
+
+Each subscription carries an `entitled` boolean. It is true for `ACTIVE` and
+`TRIALING`, and also for `PAST_DUE` — a customer inside their grace period
+keeps working while a retry is pending, which is usually what you want and
+occasionally is not. Read `status` if you need to tell those apart.
+
+Cache it, keyed on the customer, and invalidate on the subscription events
+above. Do not put an HTTP call to paycore in a hot request path.
+
+### What is not there yet
+
+Worth knowing before you design around it:
+
+- **No outbound webhooks.** paycore publishes to RabbitMQ, not to a URL you
+  register. If your app cannot consume from the broker, it has to poll.
+- **API keys are all or nothing.** A key gets full scope. The scope machinery
+  exists (`payments:write`, `subscriptions:read`, and so on) and JWTs carry
+  scopes properly, but API keys do not yet restrict to a subset.
+- **No CORS.** Deliberately: the API is not meant to be called from a browser.
 
 ## Building
 

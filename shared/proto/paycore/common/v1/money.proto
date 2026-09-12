@@ -23,4 +23,8 @@ enum BillingInterval {
   BILLING_INTERVAL_WEEK = 2;
   BILLING_INTERVAL_MONTH = 3;
   BILLING_INTERVAL_YEAR = 4;
+
+  // A plan bought once that never renews: a package rather than a
+  // subscription. It has no period arithmetic.
+  BILLING_INTERVAL_ONE_TIME = 5;
 }
