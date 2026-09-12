@@ -1,42 +1,39 @@
 import Link from "next/link";
 
-import { ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 
 const links = [
-  { href: "#capabilities", label: "What it does" },
-  { href: "#lifecycle", label: "Lifecycle" },
-  { href: "#guarantees", label: "Guarantees" },
-  { href: "#integrate", label: "Integrate" },
+  { href: "#how", label: "How it works" },
+  { href: "#packages", label: "Packages" },
+  { href: "#developers", label: "Developers" },
+  { href: "#faq", label: "FAQ" },
 ];
 
-/**
- * Four links and one action, all of which fit on a phone without a menu — so
- * there is no hamburger, no drawer and no client JavaScript. On narrow screens
- * the links drop and the action stays, because the action is the point.
- */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <Container className="flex h-16 items-center justify-between gap-6">
+    <header className="sticky top-0 z-50 border-b border-border/80 bg-background/95 backdrop-blur-sm">
+      <Container className="flex h-18 items-center justify-between gap-6">
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight"
+          className="flex items-center gap-2.5 text-lg font-semibold tracking-tight"
         >
           <span
             aria-hidden
-            className="block size-3 rounded-[2px] bg-foreground"
-          />
+            className="grid size-8 place-items-center rounded-lg bg-brand text-sm font-bold text-white"
+          >
+            p
+          </span>
           paycore
         </Link>
 
-        <nav aria-label="Sections" className="hidden md:block">
-          <ul className="flex items-center gap-7">
+        <nav aria-label="Sections" className="hidden lg:block">
+          <ul className="flex items-center gap-8">
             {links.map((link) => (
               <li key={link.href}>
                 <a
                   href={link.href}
-                  className="inline-block py-1 text-sm text-muted transition-colors hover:text-foreground"
+                  className="inline-block py-1 text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {link.label}
                 </a>
@@ -45,9 +42,18 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <ButtonLink href="#integrate" className="h-10 px-4">
-          Start building
-        </ButtonLink>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Button
+            asChild
+            variant="ghost"
+            className="hidden font-medium sm:inline-flex"
+          >
+            <a href="#developers">Sign in</a>
+          </Button>
+          <Button asChild className="font-medium">
+            <a href="#start">Open an account</a>
+          </Button>
+        </div>
       </Container>
     </header>
   );

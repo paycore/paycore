@@ -1,61 +1,71 @@
+import Link from "next/link";
+
 import { Container } from "@/components/ui/container";
 
 const columns = [
   {
     heading: "Product",
     links: [
-      { href: "#capabilities", label: "What it does" },
-      { href: "#lifecycle", label: "Lifecycle" },
-      { href: "#guarantees", label: "Guarantees" },
+      { href: "#how", label: "How it works" },
+      { href: "#packages", label: "Packages" },
+      { href: "#faq", label: "Questions" },
+      { href: "#start", label: "Open an account" },
     ],
   },
   {
     heading: "Developers",
     links: [
-      { href: "#integrate", label: "Integrate" },
-      { href: "#integrate", label: "Events" },
-      { href: "#integrate", label: "Idempotency" },
+      { href: "#developers", label: "API" },
+      { href: "#developers", label: "Events" },
+      { href: "#developers", label: "Idempotency" },
+      { href: "#developers", label: "Reconciliation" },
     ],
   },
   {
-    heading: "Platform",
+    heading: "Company",
     links: [
-      { href: "#capabilities", label: "Subscriptions" },
-      { href: "#capabilities", label: "Mobile money" },
-      { href: "#capabilities", label: "Packages" },
+      { href: "#", label: "About" },
+      { href: "#", label: "Contact" },
+      { href: "#", label: "Status" },
+      { href: "#", label: "Security" },
     ],
   },
 ];
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border">
-      <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
+    <footer className="mt-auto border-t border-border bg-paper">
+      <Container className="grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(3,1fr)]">
+        <div>
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 text-lg font-semibold tracking-tight"
+          >
             <span
               aria-hidden
-              className="block size-3 rounded-[2px] bg-foreground"
-            />
+              className="grid size-8 place-items-center rounded-lg bg-brand text-sm font-bold text-white"
+            >
+              p
+            </span>
             paycore
-          </div>
-          <p className="max-w-xs text-sm leading-6 text-muted">
-            Payment and subscription infrastructure. Zambian mobile money
-            today, through a provider adapter built to be replaced.
+          </Link>
+          <p className="mt-4 max-w-xs text-[15px] leading-7 text-muted-foreground">
+            Subscriptions and mobile money for Zambian businesses. Built on
+            Lipila, through an adapter designed to be replaced.
           </p>
         </div>
 
         {columns.map((column) => (
           <nav key={column.heading} aria-label={column.heading}>
-            <h2 className="font-mono text-xs tracking-[0.18em] text-faint uppercase">
+            <h2 className="font-mono text-xs tracking-[0.16em] text-foreground uppercase">
               {column.heading}
             </h2>
-            <ul className="mt-4 flex flex-col gap-2.5">
+            <ul className="mt-5 flex flex-col gap-3">
               {column.links.map((link) => (
                 <li key={link.label}>
                   <a
                     href={link.href}
-                    className="inline-block py-1 text-sm text-muted transition-colors hover:text-foreground"
+                    className="inline-block py-0.5 text-[15px] text-muted-foreground transition-colors hover:text-brand-ink"
                   >
                     {link.label}
                   </a>
@@ -66,11 +76,11 @@ export function SiteFooter() {
         ))}
       </Container>
 
-      <Container className="flex flex-col gap-2 border-t border-border py-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="font-mono text-xs text-faint">
+      <Container className="flex flex-col gap-3 border-t border-border py-6 sm:flex-row sm:items-center sm:justify-between">
+        <p className="font-mono text-[13px] text-muted-foreground">
           Amounts in ZMW minor units. Never floating point.
         </p>
-        <p className="font-mono text-xs text-faint">
+        <p className="font-mono text-[13px] text-muted-foreground">
           &copy; {new Date().getFullYear()} paycore
         </p>
       </Container>

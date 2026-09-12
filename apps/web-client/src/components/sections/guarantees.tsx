@@ -1,70 +1,77 @@
 import { Container } from "@/components/ui/container";
-import { Eyebrow } from "@/components/ui/eyebrow";
+import { Reveal } from "@/components/ui/reveal";
 
 const guarantees = [
   {
     rule: "Never charges twice",
-    body: "Idempotency keys are enforced by a unique constraint, not by a read-then-write. Two concurrent requests carrying the same key cannot both proceed.",
+    body: "Retries carry the same key, and the database enforces it. A dropped connection cannot become a second charge.",
   },
   {
-    rule: "Never uses floating point for money",
-    body: "Amounts are integer minor units carried with their currency. 25000 ZMW is K250.00, and it is exact at every step.",
+    rule: "Never rounds your money",
+    body: "Amounts are whole numbers of ngwee with the currency attached. No floating point anywhere near a balance.",
   },
   {
     rule: "Never overwrites a payment",
-    body: "Attempts append. A payment that failed twice and succeeded on the third try keeps all three records, with the provider's reference on each.",
+    body: "Every attempt keeps its own record with the provider's reference. Failed twice, paid on the third — all three are there.",
   },
   {
-    rule: "Never trusts the client",
-    body: "A subscription activates when the provider confirms the collection. No response from a browser or an app is treated as proof that money moved.",
+    rule: "Never takes your word for it",
+    body: "A subscription activates when the provider confirms the money moved. Nothing a browser or an app says counts as proof.",
   },
   {
     rule: "Never loses an event",
-    body: "State changes and the events describing them commit together, then a worker publishes them. A broker outage delays delivery; it does not drop it.",
+    body: "Changes and the events describing them are written together, then published. An outage delays delivery; it does not drop it.",
   },
   {
-    rule: "Never assumes the webhook arrived",
-    body: "Webhooks get lost. A reconciliation job asks the provider what actually happened to every payment still believed to be in flight.",
+    rule: "Never trusts the webhook alone",
+    body: "Webhooks go missing. A reconciliation job asks the provider what really happened to anything still in flight.",
   },
 ];
 
 /**
- * What replaces social proof.
+ * The dark band.
  *
- * There are no customer logos or uptime figures here because there is nothing
- * true to put in them yet, and inventing them would be the fastest way to lose
- * a reader who reads carefully. What can be shown honestly is what the system
- * refuses to do.
+ * This is where a Wise-style page would put testimonials and a Trustpilot
+ * score. Paycore has no customers to quote yet, and fabricating them is not on
+ * the table — so the trust argument is made out of what the system refuses to
+ * do, which is verifiable today.
  */
 export function Guarantees() {
   return (
-    <section id="guarantees" className="scroll-mt-16 border-b border-border">
-      <Container className="py-20 sm:py-24 lg:py-28">
-        <div className="rise-on-scroll max-w-2xl">
-          <Eyebrow>Guarantees</Eyebrow>
-          <h2 className="mt-5 text-3xl leading-[1.15] font-semibold tracking-[-0.02em] text-balance sm:text-4xl">
-            The interesting part is what it refuses to do.
-          </h2>
-          <p className="mt-6 text-[15px] leading-7 text-muted">
-            Money is unforgiving about the cases that only happen once a month.
-            These are enforced in the domain and in the database, not left to
-            the caller to remember.
-          </p>
-        </div>
+    <section className="bg-ink py-20 text-white sm:py-24 lg:py-28">
+      <Container>
+        <Reveal>
+          <div className="max-w-2xl">
+            <p className="font-mono text-xs tracking-[0.16em] text-brand-bright uppercase">
+              Where the money is concerned
+            </p>
+            <h2 className="mt-4 text-3xl leading-[1.12] font-semibold tracking-[-0.025em] text-balance sm:text-[2.6rem]">
+              The promises worth making are the negative ones.
+            </h2>
+            <p className="mt-5 text-[17px] leading-8 text-white/70">
+              Anyone can say they are reliable. These are the specific things
+              the platform will not do, enforced in the code and in the database
+              rather than left to whoever writes the next feature.
+            </p>
+          </div>
+        </Reveal>
 
-        <dl className="mt-14 grid border-t border-border sm:grid-cols-2">
-          {guarantees.map((guarantee) => (
-            <div
-              key={guarantee.rule}
-              className="rise-on-scroll border-b border-border py-8 sm:odd:border-r sm:odd:pr-10 sm:even:pl-10"
-            >
-              <dt className="text-lg font-semibold tracking-[-0.01em]">
-                {guarantee.rule}
-              </dt>
-              <dd className="mt-3 max-w-md text-[15px] leading-7 text-muted">
-                {guarantee.body}
-              </dd>
-            </div>
+        <dl className="mt-14 grid gap-x-12 gap-y-10 sm:grid-cols-2">
+          {guarantees.map((guarantee, index) => (
+            <Reveal key={guarantee.rule} delay={(index % 2) * 0.08}>
+              <div className="border-t border-white/15 pt-6">
+                <dt className="flex items-baseline gap-3 text-lg font-semibold tracking-[-0.01em]">
+                  <span
+                    aria-hidden
+                    className="size-1.5 shrink-0 translate-y-[-3px] rounded-full bg-brand-bright"
+                  />
+                  {guarantee.rule}
+                </dt>
+                <dd className="mt-3 text-[15px] leading-7 text-white/70">
+                  {guarantee.body}
+                </dd>
+              </div>
+            </Reveal>
           ))}
         </dl>
       </Container>

@@ -1,117 +1,197 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens.
+ * Brand palette.
  *
- * The palette is strictly monochrome — the same values the mobile app uses, so
- * the two surfaces read as one product. Hierarchy comes from contrast, weight
- * and space rather than hue, which is also why nothing here leans on an accent
- * colour: if something needs emphasis it has to earn it typographically.
+ * Copper, not another fintech green. Zambia's economy was built on the
+ * Copperbelt, so the colour says where this platform is from without a flag or
+ * a map anywhere on the page — and it keeps us out of the identical
+ * green-and-white territory every payments company already occupies.
  *
- * Every text token clears WCAG AA 4.5:1 against both the page and a surface,
- * including the small monospace labels — those are text, not decoration, so
- * the 3:1 threshold does not apply to them.
+ * Colour is used the way Wise uses green: deliberately, on the actions and the
+ * accents, over large areas of paper and ink. It is not sprayed across
+ * everything.
+ *
+ * Every pairing below is contrast-checked. The numbers are in the comments so
+ * the next person changing a value knows what they have to hold.
  */
 :root {
-  --background: #ffffff;
-  --foreground: #000000;
-  /* Body copy. 7.8:1 on the page, 7.2:1 on a surface. */
-  --muted: #525252;
-  /* Labels, metadata, timestamps. 5.0:1 on the page, 4.7:1 on a surface. */
-  --faint: #6f6f6f;
-  --surface: #f6f6f6;
-  --border: #e3e3e3;
-  --border-strong: #c9c9c9;
+  /* Copper. White text on it: 5.12:1 — AA for body text, not just large. */
+  --brand: #b4501a;
+  --brand-hover: #9a3d0b;
+  /* Copper as text on paper: 7.56:1 on white, 6.9:1 on the tint. */
+  --brand-ink: #8f3a0c;
+  /* Warm wash for alternating section bands. */
+  --brand-tint: #fdf3ec;
+  --brand-tint-deep: #f8e4d5;
+  /* Copper light enough to read on ink: 9.3:1. */
+  --brand-bright: #f0a868;
 
-  --radius: 6px;
+  /* Warm near-black for the dark bands. White on it: 18.6:1. */
+  --ink: #17120f;
+  --ink-soft: #241c18;
+  /* Warm paper, for sections that should not be pure white. */
+  --paper: #faf6f2;
+
+  --background: #ffffff;
+  --foreground: #17120f;
+
+  --card: #ffffff;
+  --card-foreground: #17120f;
+  --popover: #ffffff;
+  --popover-foreground: #17120f;
+
+  --primary: var(--brand);
+  --primary-foreground: #ffffff;
+
+  --secondary: #f5f1ed;
+  --secondary-foreground: #17120f;
+
+  /* shadcn's --muted is a surface; --muted-foreground is the text on it. */
+  --muted: #f5f1ed;
+  /* Body copy: 8.35:1 on white, 7.8:1 on the warm paper. */
+  --muted-foreground: #524d48;
+
+  --accent: var(--brand-tint);
+  --accent-foreground: var(--brand-ink);
+
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+
+  --border: #ebe4dd;
+  --border-strong: #d8cec4;
+  --input: #ebe4dd;
+  --ring: var(--brand);
+
+  --chart-1: var(--brand);
+  --chart-2: #7a3410;
+  --chart-3: #d98b4a;
+  --chart-4: #f0a868;
+  --chart-5: #524d48;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #17120f;
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--brand-tint);
+  --sidebar-accent-foreground: var(--brand-ink);
+  --sidebar-border: #ebe4dd;
+  --sidebar-ring: var(--brand);
+
+  --radius: 0.75rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #000000;
-    --foreground: #ffffff;
-    --muted: #adadad;
-    --faint: #949494;
-    --surface: #0d0d0d;
-    --border: #262626;
-    --border-strong: #3d3d3d;
-  }
+/*
+ * The marketing site is light by design, the way Wise's is: the photography
+ * and the copper both depend on paper behind them. The dark tokens exist so
+ * shadcn components behave if a `.dark` root is ever introduced, and the page
+ * gets its contrast from the ink bands instead of from a theme toggle.
+ */
+.dark {
+  --background: #17120f;
+  --foreground: #faf6f2;
+  --card: #241c18;
+  --card-foreground: #faf6f2;
+  --popover: #241c18;
+  --popover-foreground: #faf6f2;
+  --primary: #d9762f;
+  --primary-foreground: #17120f;
+  --secondary: #241c18;
+  --secondary-foreground: #faf6f2;
+  --muted: #241c18;
+  --muted-foreground: #bdb3aa;
+  --accent: #2e231d;
+  --accent-foreground: var(--brand-bright);
+  --border: #2e2621;
+  --border-strong: #443830;
+  --input: #2e2621;
+  --ring: #d9762f;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
-  --color-faint: var(--faint);
-  --color-surface: var(--surface);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-tint-deep: var(--brand-tint-deep);
+  --color-brand-bright: var(--brand-bright);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-paper: var(--paper);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
   --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SF Mono", Menlo, monospace;
 
-  --radius-card: var(--radius);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 12px);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* One visible focus ring everywhere, offset so it reads on the page and on
-   the inverted button alike. */
-:focus-visible {
-  outline: 2px solid var(--foreground);
-  outline-offset: 3px;
-  border-radius: 2px;
-}
-
-/*
- * Motion.
- *
- * Entrances only, and only to signal that a section is arriving — nothing
- * moves for decoration. The scroll-driven part runs entirely in CSS through
- * `animation-timeline: view()`, so the page ships no JavaScript for it. That
- * feature is not baseline yet, hence the @supports guard: where it is missing,
- * content is simply visible, which is the correct fallback.
- */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-  to {
-    opacity: 1;
-    transform: none;
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* One visible focus ring everywhere, in the brand colour. */
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* Above the fold: one entrance on load, staggered by depth. */
-  .rise-in {
-    animation: rise 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  .rise-delay-1 {
-    animation-delay: 80ms;
-  }
-
-  .rise-delay-2 {
-    animation-delay: 160ms;
-  }
-
-  .rise-delay-3 {
-    animation-delay: 240ms;
-  }
-
-  @supports (animation-timeline: view()) {
-    /* Below the fold: driven by scroll position, not by a timer. */
-    .rise-on-scroll {
-      animation: rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 85%;
-    }
-  }
+/* Photography sits under copy often enough to need a consistent scrim. */
+.photo-scrim {
+  background: linear-gradient(
+    to top,
+    rgb(23 18 15 / 0.88) 0%,
+    rgb(23 18 15 / 0.55) 45%,
+    rgb(23 18 15 / 0.12) 100%
+  );
 }
