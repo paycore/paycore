@@ -30,3 +30,8 @@ build/
 !.vscode/extensions.json
 /tmp/
 coverage.out
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
