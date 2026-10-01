@@ -1,0 +1,48 @@
+# Local-only override for machines where host port 8080 is already taken.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml \
+#     --profile app up -d --build
+#
+# It does two things the base file does not:
+#
+#   1. Publishes the API on host port 8090 instead of 8080. Inside the
+#      compose network the API still listens on 8080, so nothing else in
+#      the stack has to change.
+#   2. Adds the Lipila stub as a container, and points the API and the
+#      worker at it. Without it every subscription stops at INCOMPLETE,
+#      because nothing ever confirms the payment.
+
+name: paycore
+
+services:
+  api:
+    ports:
+      - "8090:8080"
+    environment:
+      LIPILA_BASE_URL: http://lipila-stub:9095
+      LIPILA_CALLBACK_URL: http://api:8080/api/v1/webhooks/lipila
+
+  worker:
+    environment:
+      LIPILA_BASE_URL: http://lipila-stub:9095
+      LIPILA_CALLBACK_URL: http://api:8080/api/v1/webhooks/lipila
+
+  stub:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: apps/backend-go/docker/stub.Dockerfile
+    env_file: [.env]
+    environment:
+      # The API reaches the stub by service name, not by localhost.
+      STUB_PORT: "9095"
+    ports:
+      - "9095:9095"
+    depends_on:
+      - api
+    networks:
+      default:
+        # LIPILA_BASE_URL says lipila-stub; the service is called `stub`,
+        # so publish the name the API actually looks up.
+        aliases:
+          - lipila-stub

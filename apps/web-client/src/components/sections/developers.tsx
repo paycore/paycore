@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -49,10 +50,10 @@ export function Developers() {
               actually moves.
             </p>
             <Button asChild variant="outline" className="mt-8 border-border-strong">
-              <a href="#start">
+              <Link href="/docs/quickstart">
                 Read the API
                 <ArrowRight className="size-4" aria-hidden />
-              </a>
+              </Link>
             </Button>
           </Reveal>
 
