@@ -62,6 +62,16 @@ the go-tool shortcuts, Go 1.27 and bun.
 make setup       # writes .env, starts postgres/redis/rabbitmq, runs migrations
 ```
 
+If host port 8080 is already taken by something else, use the local
+override instead — it publishes the API on 8090 and runs the Lipila stub in
+a container so subscriptions can actually confirm:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.local.yml \
+  --profile app up -d --build
+curl localhost:8090/healthz
+```
+
 Then three processes, one per terminal:
 
 ```bash
@@ -355,8 +365,10 @@ anyone without Bazel.
 
 ### The JavaScript apps
 
-Both frontends are scaffolded and left as boilerplate — `web-client` is
-Next.js (App Router, TypeScript, Tailwind), `mobile-app` is Expo with
+`web-client` is a Next.js app (App Router, TypeScript, Tailwind v4) holding
+three things: the marketing site, the documentation at `/docs`, and the
+console — `/dashboard` for the business, `/admin` for the platform, and
+`/onboarding` for the guided first run. `mobile-app` is Expo with
 expo-router and typed routes:
 
 ```bash
@@ -364,6 +376,11 @@ bazel run //:bun_install            # install workspace dependencies
 bazel run //apps/web-client:dev     # http://localhost:3000
 bazel run //apps/mobile-app:start   # Expo dev server
 ```
+
+The console is a client of this API and nothing more — there is no private
+endpoint behind it. See `apps/web-client/README.md` for how the credential
+is held, why the browser goes through a same-origin proxy (the API serves no
+CORS headers, deliberately), and how to seed the local stack with data.
 
 Every package.json script has a matching `bazel run` target. This part is
 deliberately **not** hermetic: there is no bun ruleset in the Bazel Central

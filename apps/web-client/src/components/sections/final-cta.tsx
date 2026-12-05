@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -27,10 +28,10 @@ export function FinalCta() {
                   size="lg"
                   className="h-12 bg-white px-6 text-[15px] text-brand-ink hover:bg-white/90"
                 >
-                  <a href="#start">
+                  <Link href="/onboarding">
                     Open an account
                     <ArrowRight className="size-4" aria-hidden />
-                  </a>
+                  </Link>
                 </Button>
                 <Button
                   asChild
@@ -38,7 +39,7 @@ export function FinalCta() {
                   variant="outline"
                   className="h-12 border-white/35 bg-transparent px-6 text-[15px] text-white hover:bg-white/10 hover:text-white"
                 >
-                  <a href="#developers">Talk to us</a>
+                  <Link href="/docs/quickstart">Read the quickstart</Link>
                 </Button>
               </div>
             </div>

@@ -8,26 +8,26 @@ const columns = [
     links: [
       { href: "#how", label: "How it works" },
       { href: "#packages", label: "Packages" },
-      { href: "#faq", label: "Questions" },
-      { href: "#start", label: "Open an account" },
+      { href: "/onboarding", label: "Open an account" },
+      { href: "/dashboard", label: "Console" },
     ],
   },
   {
     heading: "Developers",
     links: [
-      { href: "#developers", label: "API" },
-      { href: "#developers", label: "Events" },
-      { href: "#developers", label: "Idempotency" },
-      { href: "#developers", label: "Reconciliation" },
+      { href: "/docs/quickstart", label: "Quickstart" },
+      { href: "/docs/authentication", label: "Authentication" },
+      { href: "/docs/events", label: "Events" },
+      { href: "/docs/idempotency", label: "Idempotency" },
     ],
   },
   {
-    heading: "Company",
+    heading: "Reference",
     links: [
-      { href: "#", label: "About" },
-      { href: "#", label: "Contact" },
-      { href: "#", label: "Status" },
-      { href: "#", label: "Security" },
+      { href: "/docs", label: "Documentation" },
+      { href: "/docs/payments", label: "Payments" },
+      { href: "/docs/money", label: "Money" },
+      { href: "/docs/errors", label: "Errors" },
     ],
   },
 ];
@@ -63,12 +63,21 @@ export function SiteFooter() {
             <ul className="mt-5 flex flex-col gap-3">
               {column.links.map((link) => (
                 <li key={link.label}>
-                  <a
-                    href={link.href}
-                    className="inline-block py-0.5 text-[15px] text-muted-foreground transition-colors hover:text-brand-ink"
-                  >
-                    {link.label}
-                  </a>
+                  {link.href.startsWith("/") ? (
+                    <Link
+                      href={link.href}
+                      className="inline-block py-0.5 text-[15px] text-muted-foreground transition-colors hover:text-brand-ink"
+                    >
+                      {link.label}
+                    </Link>
+                  ) : (
+                    <a
+                      href={link.href}
+                      className="inline-block py-0.5 text-[15px] text-muted-foreground transition-colors hover:text-brand-ink"
+                    >
+                      {link.label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>

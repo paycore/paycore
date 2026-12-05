@@ -7,6 +7,7 @@ const links = [
   { href: "#how", label: "How it works" },
   { href: "#packages", label: "Packages" },
   { href: "#developers", label: "Developers" },
+  { href: "/docs", label: "Docs" },
   { href: "#faq", label: "FAQ" },
 ];
 
@@ -31,27 +32,35 @@ export function SiteHeader() {
           <ul className="flex items-center gap-8">
             {links.map((link) => (
               <li key={link.href}>
-                <a
-                  href={link.href}
-                  className="inline-block py-1 text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {link.label}
-                </a>
+                {link.href.startsWith("/") ? (
+                  <Link
+                    href={link.href}
+                    className="inline-block py-1 text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {link.label}
+                  </Link>
+                ) : (
+                  <a
+                    href={link.href}
+                    className="inline-block py-1 text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {link.label}
+                  </a>
+                )}
               </li>
             ))}
           </ul>
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <Button
-            asChild
-            variant="ghost"
-            className="hidden font-medium sm:inline-flex"
-          >
-            <a href="#developers">Sign in</a>
+          <Button asChild variant="ghost" className="hidden font-medium sm:inline-flex">
+            <Link href="/sign-in">Sign in</Link>
+          </Button>
+          <Button asChild variant="outline" className="hidden font-medium md:inline-flex">
+            <Link href="/dashboard">Console</Link>
           </Button>
           <Button asChild className="font-medium">
-            <a href="#start">Open an account</a>
+            <Link href="/onboarding">Open an account</Link>
           </Button>
         </div>
       </Container>
